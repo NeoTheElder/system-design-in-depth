@@ -51,6 +51,9 @@
   .lbl { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
   nav ol { columns: 2; column-gap: 32px; padding-left: 20px; font-size: 15px; }
   @media (max-width: 560px) { nav ol { columns: 1; } h1 { font-size: 28px; } }
+  details.more { border: 1px solid var(--line); border-radius: 6px; padding: 0 14px; margin: 18px 0; }
+  details.more > summary { cursor: pointer; padding: 10px 0; font-weight: 600; color: var(--link); }
+  details.more[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
   dl dt { font-weight: 700; margin-top: 18px; }
   dl dd { margin: 4px 0 0; }
 </style>
@@ -131,6 +134,41 @@
 <tr><td>State</td><td>Dated design docs. Most working state lived in my personal memory files.</td><td>My sessions worked. A teammate's agent started from zero.</td></tr>
 <tr><td>Feedback</td><td>Static analysis on every compile, unit and integration tests, e2e.</td><td>The commands weren't written down anywhere an agent looks. Nothing proved a bug-fix test catches the bug.</td></tr>
 </tbody></table></div>
+
+<details class="more">
+<summary>Instructions vs tools vs environment vs state vs feedback</summary>
+
+<p>Ask when each one reaches the agent. Instructions come before it acts. Tools are what it acts with. The environment is the ground it acts on. State is what it picks up from earlier sessions. Feedback is the verdict after it acts.</p>
+
+<figure><svg data-fig="parts" role="img" aria-label="State and instructions feed the agent, the agent uses tools, feedback comes back, all on top of the environment"></svg>
+<figcaption>Before, during and after one action, all standing on the environment.</figcaption></figure>
+
+<p>Think of a new cook starting a shift. The recipe card is the instructions. Knives and the oven are the tools. The kitchen, with the gas on and the fridge stocked, is the environment. The prep list from the morning cook is the state. The head chef tasting the plate is the feedback.</p>
+
+<div class="tw"><table>
+<thead><tr><th>Part</th><th>The question it answers</th><th>When it reaches the agent</th><th>Examples from our repo</th></tr></thead>
+<tbody>
+<tr><td>Instructions</td><td>What was I told?</td><td>Before it acts. Advice it can ignore</td><td>Root <code>CLAUDE.md</code>, <code>AGENTS.md</code>, skill text, tool descriptions</td></tr>
+<tr><td>Tools</td><td>What can I do?</td><td>While it acts. An action that reads or changes something</td><td>Bazel, the GitHub CLI, the read-only MCP server, the PR-check command</td></tr>
+<tr><td>Environment</td><td>What is this running on?</td><td>Already there before the session starts</td><td>Bazel version, registry auth, worktrees, the build cache, cluster login</td></tr>
+<tr><td>State</td><td>Where did we leave off?</td><td>At session start, written by an earlier session or a person</td><td>Map and handoff files, memory files, design docs, git history</td></tr>
+<tr><td>Feedback</td><td>Was that right?</td><td>After it acts. A verdict on the action</td><td>Compiler errors, analyzer messages, test results, a hook blocking a command, the checker's findings, the revert check</td></tr>
+</tbody></table></div>
+
+<p>One file can play two parts. These are the cases people mislabel:</p>
+
+<div class="tw"><table>
+<thead><tr><th>Thing</th><th>Looks like</th><th>Actually is</th></tr></thead>
+<tbody>
+<tr><td>A rule and the hook that enforces it</td><td>One thing</td><td>Two parts. The rule text is an instruction. The hook firing is feedback. Our commit rule failed as an instruction and worked as feedback.</td></tr>
+<tr><td>A misleading tool description</td><td>A tool problem</td><td>An instruction bug inside a tool. The tool works, the text is wrong, so you fix the text.</td></tr>
+<tr><td>The memory files</td><td>State</td><td>Two parts. Progress notes are state. Standing rules are instructions. A teammate's agent sees neither.</td></tr>
+<tr><td>Registry auth failing</td><td>Feedback, an error</td><td>An environment fault that looks like feedback. The agent reads it as "my code is broken". The doctor command labels it correctly.</td></tr>
+<tr><td>A task's check field</td><td>One thing</td><td>Three parts. The command is a tool, its output is feedback, and "passing" is state.</td></tr>
+</tbody></table></div>
+
+<p>The short version: a rule is an instruction until something checks it. Only the check works every time.</p>
+</details>
 
 <!-- ============================================================ -->
 <h2 id="lectures">4. The 14 lectures</h2>
@@ -569,6 +607,20 @@
       { t: "a", p: [170, 243, 252, 195] },
       { t: "a", p: [470, 243, 388, 195] },
       { t: "t", x: 320, y: 305, l: "the harness = everything around the model", muted: true }
+    ]},
+    parts: { h: 290, items: [
+      { t: "b", x: 10, y: 15, w: 160, h: 60, l: "State\nwhere we left off", tone: "warn" },
+      { t: "b", x: 10, y: 100, w: 160, h: 60, l: "Instructions\nwhat I was told", tone: "accent" },
+      { t: "b", x: 230, y: 50, w: 150, h: 76, l: "Agent\nacts", size: 22 },
+      { t: "b", x: 450, y: 15, w: 180, h: 60, l: "Tools\nwhat I can do" },
+      { t: "b", x: 450, y: 110, w: 180, h: 60, l: "Feedback\nwas that right?", tone: "good" },
+      { t: "a", p: [170, 45, 230, 75] }, { t: "a", p: [170, 130, 230, 105] },
+      { t: "a", p: [380, 70, 450, 45] }, { t: "a", p: [540, 75, 540, 110] },
+      { t: "a", p: [450, 145, 380, 112], dash: true },
+      { t: "t", x: 200, y: 182, l: "before", muted: true, size: 17 },
+      { t: "t", x: 415, y: 40, l: "during", muted: true, size: 17 },
+      { t: "t", x: 415, y: 158, l: "after", muted: true, size: 17 },
+      { t: "b", x: 10, y: 210, w: 620, h: 64, l: "Environment: the ground it all runs on\nmachine, versions, auth, cache", tone: "soft" }
     ]},
     blame: { h: 265, items: [
       { t: "t", x: 20, y: 18, l: "Before", anchor: "start", size: 22 },
