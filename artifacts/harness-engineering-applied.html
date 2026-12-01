@@ -71,6 +71,7 @@
   <li><a href="#five">The five parts of a harness</a></li>
   <li><a href="#lectures">The 14 lectures</a></li>
   <li><a href="#standards">Four team standards</a></li>
+  <li><a href="#ontology">The platform ontology</a></li>
   <li><a href="#router">The router repo</a></li>
   <li><a href="#roadmap">The roadmap</a></li>
   <li><a href="#not">What I chose not to do</a></li>
@@ -101,23 +102,23 @@
 <p class="k">What we saw</p>
 <p>Bugs kept coming back in new places after we fixed them. I wanted to know why before I changed any process.</p>
 <p class="k">What we did</p>
-<p>I studied 235 closed bugs on the platform repo. I coded each one for its root cause, then coded them again blind and reconciled the two passes.</p>
+<p>I pulled 1,169 closed bugs from Jira. I kept the 235 whose fix landed on the platform or library main branch, so each one had a diff to read. An agent read each ticket, its fix commit and the code around it. It coded the root cause and the quality of the fix. A second pass recoded all 235 blind, and we reconciled the two.</p>
 <p class="k">What we found</p>
-<p>52% of primary causes were one fact written down in two places, with only one copy updated. 69% of fixes left something behind, usually a sibling copy that stayed broken. Another 28 bugs went unnoticed because nobody tested the destroy, rollback and first-run paths.</p>
+<p>52% of primary causes were one fact kept in two places. That covers four related causes. A decision written twice. An identity recomputed instead of passed. One fact stored twice. A zero value that looks like "unset".</p><p>69% of real defects had a problem with the fix itself. Most often the fix patched the symptom and the mechanism survived. Next came fixes that shipped a new defect, then siblings left broken.</p><p>Untested destroy, rollback and first-run paths showed up in 28 bugs, mostly as the reason nobody noticed.</p>
 <p class="k">Why it mattered</p>
-<p>It told me where the harness had to push first. Agents need to know where a fact already lives. And every fix needs a test that proves it catches the bug.</p>
+<p>It told me where the harness had to push first. Agents need to know where a fact already lives. And every fix needs a test that proves it catches the bug.</p><p>Developers weren't misdiagnosing, either. Only 6.8% of tickets named the wrong cause. But 36% kept no cause at all, so the lesson died with the ticket.</p>
 </div>
 
 <figure><svg data-fig="bugs" role="img" aria-label="Bug study bars: 52 percent fact written twice, 69 percent fix left a copy broken, 28 bugs went unnoticed"></svg>
 <figcaption>Half the causes were the same fact kept in two places.</figcaption></figure>
 
 <div class="tw"><table>
-<thead><tr><th>Work</th><th>What we saw</th><th>What it gave us</th></tr></thead>
+<thead><tr><th>Work</th><th>What we saw</th><th>How we did it</th><th>What it gave us</th></tr></thead>
 <tbody>
-<tr><td>Bug study</td><td>Fixes kept leaving a broken copy behind.</td><td>The 52% and 69% numbers, and a list of rules worth turning into checks.</td></tr>
-<tr><td>Test ladder</td><td>The e2e suite ran for up to 360 minutes and went green, and nobody trusted it.</td><td>A map of which test layer should catch which class of bug. Integration tests with a real API server already existed in 15 packages.</td></tr>
-<tr><td>Repo scorecard</td><td>Nobody could say how healthy the code itself was.</td><td>A README table for coverage, complexity and infrastructure-code findings, published on every build.</td></tr>
-<tr><td>Skill evals plan</td><td>We had 20 agent skills and no proof they fire when they should.</td><td>A plan to test skill triggering with the real agent runtime, not a simulation.</td></tr>
+<tr><td>Bug study</td><td>Fixes kept leaving something broken behind.</td><td>Filtered 1,169 closed bugs down to the 235 with a readable fix diff. An agent coded each one from the ticket, the commit and the code. A blind second pass recoded them, and we reconciled.</td><td>The 52% and 69% numbers, the fix-quality flags, and a ranked list of rules worth turning into checks.</td></tr>
+<tr><td>Test ladder</td><td>The e2e suite ran for up to 360 minutes and went green, and nobody trusted it.</td><td>Inventoried the e2e suite from code: 17 workflow types declared, 13 actually runnable. Then sorted six months of main-branch history (about 824 commits, 135 fixes, 9 reverts) by what escaped. Every count is a floor, because a quiet fix leaves no trace.</td><td>The largest escape class: infrastructure breakage that only shows on a real cloud, about 15 to 20 cases. That pointed at a middle test layer with a faked infra job, and at staging as the real confidence gate.</td></tr>
+<tr><td>Repo scorecard</td><td>Nobody could say how healthy the code itself was.</td><td>Bazel coverage over every Go test, merged into one report, with exclusions in one commented file. Complexity from gocyclo inside our tools CLI. Terraform findings from Trivy. A workflow on a dedicated runner publishes the table, because the coverage run takes over 20 minutes.</td><td>A health table at the top of the README: coverage, complexity, infrastructure findings, build status. Informational, not a gate.</td></tr>
+<tr><td>Skill evals plan</td><td>We had 20 agent skills and no proof they fire when they should.</td><td>Compared four ways to run skills in an offline eval. They were the Agent SDK, the headless CLI, an MCP shim that simulates skills, and the upstream eval framework.</td><td>The SDK and the headless CLI both give a real, checkable skill call. The shim is cheapest but measures a simulation. Our existing cases, fixtures and judge carry over unchanged.</td></tr>
 </tbody></table></div>
 
 <!-- ============================================================ -->
@@ -417,7 +418,33 @@
 </div>
 
 <!-- ============================================================ -->
-<h2 id="router">6. The router repo</h2>
+<h2 id="ontology">6. The platform ontology</h2>
+
+<div class="say">
+<p class="k">What we saw</p>
+<p>Debugging a tenant meant questions that cross several resources. Which controller owns this finalizer? What else goes down if this cell goes? Which tenants share fate with this atom? If someone removes an ingress rule, how many tenants and services feel it?</p>
+<p>The agent answered them the slow way. It searched the source, read whole tenant objects and read CRD schemas, call after call, and still guessed. In one dev-cluster debugging session we wrote down 13 questions like that.</p>
+<p class="k">What we did</p>
+<p>At a hackathon, I wrote the relationships down once. Hand-curated YAML covers 16 resource kinds, 29 relationships, 6 finalizer owners and 8 controller apps. A compiler checks every reference and writes one versioned JSON file that ships with our MCP server.</p>
+<p>Eight graph tools sit on top: dependencies, finalizer owner, shared fate, explain a path, ownership, orphans, the app list and the reconciliation pulse. Each of the 13 questions became an eval case with a pass/fail rubric.</p>
+<p class="k">Why this way</p>
+<p>I looked at a runtime knowledge graph first. I chose a compiled file instead. It gives the same answer every time, a person reviews it in a PR, and there's no database to run. It's also small enough to fit the agent's context.</p>
+<p>The compiler fails when a relationship points at a kind that doesn't exist, so the map can't drift quietly. That matters because of the bug study. A fact the agent has to re-derive every session is the same failure as a fact kept in two places.</p>
+<p class="k">What happened</p>
+<p>On the eval set, passes went from 3 to 10. An engineer who knows the code base scores about 8. Tool calls dropped 55%, because the agent stopped reading whole objects to find one link.</p>
+<p>It runs on our platform today. It isn't rolled out to the wider org yet. The next step is to generate most of it from the CRD schemas and keep people for the edge cases.</p>
+</div>
+
+<figure><svg data-fig="ont1" role="img" aria-label="Before: the agent greps source and reads whole objects. After: one graph tool call answers."></svg>
+<figcaption>The same question, before and after the map exists.</figcaption></figure>
+
+<figure><svg data-fig="ont2" role="img" aria-label="Curated YAML, compiler, versioned JSON, graph tools"></svg>
+<figcaption>Written once, checked by a compiler, reviewed in a PR, loaded when the server starts.</figcaption></figure>
+
+<p>The ontology and the router are the same idea at two sizes. The router is a map of which repo owns what. The ontology is a map of which resource depends on what. Both point to the source of truth and never copy it.</p>
+
+<!-- ============================================================ -->
+<h2 id="router">7. The router repo</h2>
 
 <div class="say">
 <p class="k">What we saw</p>
@@ -501,7 +528,7 @@
 </div>
 
 <!-- ============================================================ -->
-<h2 id="roadmap">7. The roadmap</h2>
+<h2 id="roadmap">8. The roadmap</h2>
 <figure><svg data-fig="road" role="img" aria-label="Timeline: phase 0 to phase 6 with the router after phase 1"></svg>
 <figcaption>Each phase pays off by itself, so we can stop after any of them.</figcaption></figure>
 
@@ -519,7 +546,7 @@
 </tbody></table></div>
 
 <!-- ============================================================ -->
-<h2 id="not">8. What I chose not to do, and why</h2>
+<h2 id="not">9. What I chose not to do, and why</h2>
 <div class="tw"><table>
 <thead><tr><th>Idea</th><th>Why it's out</th></tr></thead>
 <tbody>
@@ -534,7 +561,7 @@
 </tbody></table></div>
 
 <!-- ============================================================ -->
-<h2 id="qa">9. Likely questions</h2>
+<h2 id="qa">10. Likely questions</h2>
 <dl>
 <dt>What is a harness, in one sentence?</dt>
 <dd>Everything around the model that decides whether its work is right: instructions, tools, setup, saved state and checks.</dd>
@@ -554,6 +581,9 @@
 <dt>Doesn't the router repo become another stale copy?</dt>
 <dd>Only if it copies. It only points. The pointers have a CI check, and the best version builds the index from each repo's own summary lines.</dd>
 
+<dt>Why a compiled ontology and not a knowledge graph?</dt>
+<dd>The answers have to be the same every time, and someone has to review changes to them. A checked-in file gives both, with no database to run. The compiler rejects a link to a kind that doesn't exist, so it can't drift quietly.</dd>
+
 <dt>What surprised you?</dt>
 <dd>The revert check. I expected red or green. On a real fix I got a compile error, because the test used a constant from the fix. So the tool needs a third result, "couldn't build", that goes to a human.</dd>
 
@@ -565,15 +595,18 @@
 </dl>
 
 <!-- ============================================================ -->
-<h2 id="numbers">10. Numbers to remember</h2>
+<h2 id="numbers">11. Numbers to remember</h2>
 <div class="tw"><table>
 <thead><tr><th>Number</th><th>What it is</th></tr></thead>
 <tbody>
 <tr><td>14 / 5</td><td>Lectures in the course / parts of a harness</td></tr>
 <tr><td>235</td><td>Closed bugs in the study</td></tr>
-<tr><td>52%</td><td>Primary causes that were a fact written down twice</td></tr>
-<tr><td>69%</td><td>Fixes that left something behind, usually a broken sibling copy</td></tr>
-<tr><td>28</td><td>Bugs that went unnoticed because destroy, rollback and first-run paths had no tests</td></tr>
+<tr><td>52%</td><td>Primary causes that were one fact kept in two places (four related causes)</td></tr>
+<tr><td>69%</td><td>Real defects whose fix had a problem, most often a symptom-only fix</td></tr>
+<tr><td>36% / 6.8%</td><td>Tickets that kept no cause / tickets that named the wrong cause</td></tr>
+<tr><td>28</td><td>Bugs where untested destroy, rollback or first-run paths showed up, mostly as why nobody noticed</td></tr>
+<tr><td>3 → 10 (≈ 8)</td><td>Ontology eval passes before and after, and what an engineer who knows the code scores</td></tr>
+<tr><td>55%</td><td>Fewer tool calls with the ontology</td></tr>
 <tr><td>3</td><td>Broken commits that reached the remote before the rule became a hook</td></tr>
 <tr><td>2</td><td>Bug fixes whose tests passed with the fix removed</td></tr>
 <tr><td>420 KB / 190 KB</td><td>Total memory, and the most injected into one session before retrieval</td></tr>
@@ -622,6 +655,29 @@
       { t: "t", x: 415, y: 158, l: "after", muted: true, size: 17 },
       { t: "b", x: 10, y: 210, w: 620, h: 64, l: "Environment: the ground it all runs on\nmachine, versions, auth, cache", tone: "soft" }
     ]},
+    ont1: { h: 280, items: [
+      { t: "t", x: 10, y: 18, l: "Before: the agent digs", anchor: "start", size: 21 },
+      { t: "b", x: 5, y: 32, w: 150, h: 58, l: "Which controller\nowns this finalizer?", size: 17 },
+      { t: "b", x: 185, y: 32, w: 120, h: 58, l: "search the\nsource" },
+      { t: "b", x: 335, y: 32, w: 140, h: 58, l: "read the whole\ntenant object", size: 18 },
+      { t: "b", x: 505, y: 32, w: 130, h: 58, l: "read the CRD,\nthen guess", tone: "bad", size: 18 },
+      { t: "a", p: [155, 61, 185, 61] }, { t: "a", p: [305, 61, 335, 61] }, { t: "a", p: [475, 61, 505, 61] },
+      { t: "t", x: 10, y: 150, l: "After: the agent asks the map", anchor: "start", size: 21 },
+      { t: "b", x: 5, y: 166, w: 150, h: 58, l: "Same question", size: 18 },
+      { t: "b", x: 200, y: 166, w: 210, h: 58, l: "one graph tool:\nfinalizer owner", tone: "accent" },
+      { t: "b", x: 455, y: 166, w: 180, h: 58, l: "owner, app\nand team", tone: "good" },
+      { t: "a", p: [155, 195, 200, 195] }, { t: "a", p: [410, 195, 455, 195] },
+      { t: "t", x: 320, y: 262, l: "tool calls down 55% · eval passes 3 → 10", muted: true }
+    ]},
+    ont2: { h: 220, items: [
+      { t: "t", x: 320, y: 22, l: "written once, reviewed in a PR, loaded at start", muted: true, size: 18 },
+      { t: "b", x: 5, y: 55, w: 160, h: 76, l: "Curated YAML\n16 kinds\n29 relationships", size: 17 },
+      { t: "b", x: 190, y: 55, w: 125, h: 76, l: "Compiler\nchecks every\nreference", tone: "warn", size: 17 },
+      { t: "b", x: 340, y: 55, w: 140, h: 76, l: "ontology.json\nversioned,\nchecked in", tone: "accent", size: 17 },
+      { t: "b", x: 505, y: 55, w: 130, h: 76, l: "8 graph tools\nin the MCP\nserver", tone: "good", size: 17 },
+      { t: "a", p: [165, 93, 190, 93] }, { t: "a", p: [315, 93, 340, 93] }, { t: "a", p: [480, 93, 505, 93] },
+      { t: "t", x: 252, y: 165, l: "unknown kind =\nthe build fails", muted: true, size: 16 }
+    ]},
     blame: { h: 265, items: [
       { t: "t", x: 20, y: 18, l: "Before", anchor: "start", size: 22 },
       { t: "b", x: 20, y: 34, w: 150, h: 60, l: "Agent ships\na bad change" },
@@ -639,7 +695,7 @@
       { t: "t", x: 20, y: 52, l: "Fact written\ndown twice", anchor: "start" },
       { t: "b", x: 200, y: 30, w: 210, h: 44, tone: "bad" },
       { t: "t", x: 425, y: 52, l: "52%", anchor: "start", size: 24 },
-      { t: "t", x: 20, y: 122, l: "Fix left a copy\nbroken", anchor: "start" },
+      { t: "t", x: 20, y: 122, l: "Fix left\nsomething behind", anchor: "start" },
       { t: "b", x: 200, y: 100, w: 276, h: 44, tone: "warn" },
       { t: "t", x: 491, y: 122, l: "69%", anchor: "start", size: 24 },
       { t: "t", x: 20, y: 192, l: "Hidden by untested\ndestroy / rollback", anchor: "start" },
