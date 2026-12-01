@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harness Engineering Applied</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf9; --fg: #1c1917; --muted: #57534e; --line: #e7e5e4; --code: #f0efed; --link: #1d4ed8;
+    --say: #eff6ff; --say-edge: #2563eb;
+    --accent: #2563eb; --good: #16a34a; --warn: #d97706; --bad: #dc2626; --soft: #a8a29e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1c1917; --fg: #f5f5f4; --muted: #a8a29e; --line: #44403c; --code: #292524; --link: #93c5fd;
+      --say: #1e293b; --say-edge: #60a5fa;
+      --accent: #60a5fa; --good: #4ade80; --warn: #fbbf24; --bad: #f87171; --soft: #78716c;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1c1917; --fg: #f5f5f4; --muted: #a8a29e; --line: #44403c; --code: #292524; --link: #93c5fd;
+    --say: #1e293b; --say-edge: #60a5fa;
+    --accent: #60a5fa; --good: #4ade80; --warn: #fbbf24; --bad: #f87171; --soft: #78716c;
+  }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.65 Georgia, "Times New Roman", serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 16px 80px; }
+  a { color: var(--link); }
+  h1 { font-size: 34px; line-height: 1.15; margin: 0 0 6px; }
+  h2 { font-size: 25px; margin: 48px 0 8px; padding-top: 12px; border-top: 2px solid var(--fg); }
+  h3 { font-size: 19px; margin: 32px 0 6px; }
+  .meta { color: var(--muted); font-size: 15px; }
+  .back { font-size: 15px; }
+  code { font: 0.85em ui-monospace, Menlo, Consolas, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 6px; overflow-x: auto; font-size: 14px; }
+  pre code { background: none; padding: 0; }
+  figure { margin: 18px 0 22px; }
+  figure svg { display: block; width: 100%; height: auto; }
+  figcaption { font-size: 14px; color: var(--muted); font-style: italic; margin-top: 4px; }
+  .say { background: var(--say); border-left: 4px solid var(--say-edge); padding: 10px 14px; margin: 14px 0; border-radius: 0 6px 6px 0; }
+  .say::before { content: "Say this"; display: block; font: 600 12px/1.4 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--say-edge); margin-bottom: 4px; }
+  .say p { margin: 0 0 6px; }
+  .say p:last-child { margin: 0; }
+  .tw { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { border-bottom: 1.5px solid var(--fg); }
+  tbody td:first-child { font-weight: 600; }
+  .st { font: 600 12px/1 system-ui, sans-serif; padding: 2px 7px; border-radius: 10px; border: 1px solid currentColor; white-space: nowrap; }
+  .built { color: var(--good); } .measured { color: var(--accent); } .planned { color: var(--warn); }
+  .lbl { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+  nav ol { columns: 2; column-gap: 32px; padding-left: 20px; font-size: 15px; }
+  @media (max-width: 560px) { nav ol { columns: 1; } h1 { font-size: 28px; } }
+  dl dt { font-weight: 700; margin-top: 18px; }
+  dl dd { margin: 4px 0 0; }
+</style>
+</head>
+<body>
+<main>
+<p class="back"><a href="../">← All artifacts</a></p>
+<h1>Harness engineering, applied</h1>
+<p class="meta">The 14 lectures of <a href="https://walkinglabs.github.io/learn-harness-engineering/">Learn Harness Engineering</a>, applied to a Go and Kubernetes platform repo. It includes a router repo for work that spans repos. Each section has a short script you can read out in an interview.</p>
+
+<p>Each claim on this page has a status. <span class="st built">Built</span> means it exists and I use it. <span class="st measured">Measured</span> means I tried it or counted it on the real repo. <span class="st planned">Planned</span> means it's in my roadmap but not built. Keep the status when you say it out loud. An interviewer will ask follow-up questions, and "planned" is a fine answer when it's true.</p>
+
+<nav>
+<ol>
+  <li><a href="#idea">The idea in one minute</a></li>
+  <li><a href="#evidence">What I measured first</a></li>
+  <li><a href="#five">The five parts of a harness</a></li>
+  <li><a href="#lectures">The 14 lectures</a></li>
+  <li><a href="#standards">Four team standards</a></li>
+  <li><a href="#router">The router repo</a></li>
+  <li><a href="#roadmap">The roadmap</a></li>
+  <li><a href="#not">What I chose not to take</a></li>
+  <li><a href="#qa">Questions they may ask</a></li>
+  <li><a href="#numbers">Numbers to remember</a></li>
+</ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="idea">1. The idea in one minute</h2>
+
+<div class="say">
+<p>A harness is everything around the model. That's the instructions it reads and the tools it can run. It's also the setup it starts in, the state it picks up from the last session, and the checks that tell it when it's done.</p>
+<p>The course makes one main claim. When a capable agent fails, the harness is usually the cause, not the model.</p>
+<p>That held on our platform repo. Agents rarely got the Go wrong. They got it wrong because nothing told them a fact already lived in two other places. Or nothing told them their new test would still pass with the fix reverted.</p>
+</div>
+
+<figure><svg data-fig="pitch" role="img" aria-label="The model in the middle, with five harness parts around it"></svg>
+<figcaption>The model sits in the middle. The five parts around it are the harness.</figcaption></figure>
+
+<figure><svg data-fig="blame" role="img" aria-label="Before: blame the model. After: find the harness layer and fix it."></svg>
+<figcaption>Why it matters. Rewording a prompt fixes one run. Fixing the layer fixes every run after it.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h2 id="evidence">2. What I measured before I changed anything</h2>
+
+<p>I didn't start from a generic checklist. I started from four pieces of work on the real repo, and the roadmap points at what they found.</p>
+
+<figure><svg data-fig="bugs" role="img" aria-label="Bug study bars: 52 percent fact written twice, 69 percent fix left a copy broken, 28 bugs went unnoticed"></svg>
+<figcaption>From 235 closed bugs on the platform repo. Half the causes were the same fact kept in two places.</figcaption></figure>
+
+<div class="tw"><table>
+<thead><tr><th>Work</th><th>What it found</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Bug study</td><td>235 closed bugs. 52% of primary causes are a fact written down twice. 69% of fixes leave something behind, usually a sibling copy that stays broken.</td><td><span class="st measured">Measured</span></td></tr>
+<tr><td>Test ladder</td><td>Integration tests with a real API server exist in 15 packages. The infra job status can be faked in tests. The e2e suite runs for up to 360 minutes, and a green run doesn't give anyone much confidence.</td><td><span class="st measured">Measured</span></td></tr>
+<tr><td>Repo scorecard</td><td>Coverage, complexity and infrastructure-code findings, published on every build. Informational, not a gate.</td><td><span class="st built">Built</span></td></tr>
+<tr><td>Skill evals</td><td>A plan to test whether the repo's agent skills actually fire when they should. Ticket 1 answered how: the Agent SDK or headless CLI gives real, checkable skill calls.</td><td><span class="st planned">Planned</span></td></tr>
+</tbody></table></div>
+
+<div class="say">
+<p>Before I touched the harness, I studied 235 closed bugs. Just over half had the same root cause: one fact written down in two places, and only one copy got updated. In 69% of fixes, a sibling copy stayed broken.</p>
+<p>That told me where the harness should push first. Agents need to know where a fact already lives, and fixes need tests that prove they catch the bug.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="five">3. The five parts, and where the repo stood</h2>
+
+<p>Lecture 2 says a harness has five parts. If one part is missing, the harness isn't complete. I scored the platform repo against each part.</p>
+
+<div class="tw"><table>
+<thead><tr><th>Part</th><th>What the course asks for</th><th>What I found</th><th>The gap</th></tr></thead>
+<tbody>
+<tr><td>Instructions</td><td>A short entry file. A map, not a manual.</td><td>27 lines of build and git rules. The domain glossary and agent docs weren't committed.</td><td>No map of the 19 controllers. No hard rules with reasons.</td></tr>
+<tr><td>Tools</td><td>Enough access to run and inspect. Least privilege.</td><td>Bazel, the GitHub CLI, a read-only MCP server for live clusters, 20 skills.</td><td>Agents couldn't read the Jira ticket, so they guessed the spec.</td></tr>
+<tr><td>Environment</td><td>A first run you can repeat. Setup that explains itself.</td><td>Bazel pins the toolchain. Local image builds failed on registry auth.</td><td>No "is my machine ready" check.</td></tr>
+<tr><td>State</td><td>Progress and decisions in files, read at the start of a session.</td><td>Dated design docs. Most working state lived in my personal memory files.</td><td>Teammates' agents started from zero.</td></tr>
+<tr><td>Feedback</td><td>Checks named in the entry file, run by someone other than the author.</td><td>Static analysis on every compile, unit and integration tests, e2e.</td><td>No commands in the entry file. Nothing proved a bug-fix test catches the bug.</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================ -->
+<h2 id="lectures">4. The 14 lectures, one at a time</h2>
+
+<p>Each lecture gets the lesson in one line, a script, a figure, and what I did about it.</p>
+
+<h3>Lecture 1. When a capable agent fails, look at the harness first</h3>
+<div class="say">
+<p>When an agent-written change breaks, I don't start with the prompt. I ask which part of the harness let it through.</p>
+<p>I applied that to myself first. When I had to tell an agent the same thing twice, I turned that note into a hook that blocks the mistake. Each hook has a self-test, and its fixtures are the real past mistakes.</p>
+</div>
+<figure><svg data-fig="l1" role="img" aria-label="A broken change is traced to one of five layers, and the fix lands in that layer"></svg>
+<figcaption>Failure attribution. Name the layer, then fix the layer.</figcaption></figure>
+<p><span class="st built">Built</span> In my own agent setup, hooks block three repeat mistakes. One is a wrong commit trailer. One is a commit that ignores the build's exit code. One is a force-push without approval. A test script replays the real violations. <span class="st planned">Planned</span> A "harness layer" field in the team's root-cause template.</p>
+
+<h3>Lecture 2. A harness has five parts. Remove one at a time to see what each is worth</h3>
+<div class="say">
+<p>I scored our platform repo against the five parts. The instructions had no map of the 19 controllers. The tools couldn't read the ticket, so agents guessed the spec. Most state lived in my personal files, so a teammate's agent started from zero.</p>
+<p>The course also says to switch one part off and compare. I'd do that twice a year, and drop anything that doesn't earn its place.</p>
+</div>
+<figure><svg data-fig="l2" role="img" aria-label="Five parts in a row, one switched off, compare scores"></svg>
+<figcaption>Ablation. Switch one part off, run the same tasks, and compare.</figcaption></figure>
+<p><span class="st measured">Measured</span> The five-part audit in section 3. <span class="st planned">Planned</span> A twice-yearly ablation run.</p>
+
+<h3>Lecture 3. If it's not in the repo, the agent can't see it</h3>
+<div class="say">
+<p>The fresh-session test is my favourite tool from the course. Start a brand-new agent with only the repo, and ask it five questions. What is this system? How is it organised? How do I run it? How do I check a change? What's in progress?</p>
+<p>Record the answers and the time. Run it again after every harness change. That's your baseline and your progress measure in one.</p>
+<p>I also found a trap. Our CI review bot can't open files, so the only instructions it ever sees are in the root file.</p>
+</div>
+<figure><svg data-fig="l3" role="img" aria-label="Fresh agent with only the repo answers five questions; personal memory is invisible to it"></svg>
+<figcaption>The fresh-session test. Personal memory doesn't count, because the agent can't see it.</figcaption></figure>
+<p><span class="st measured">Measured</span> The domain glossary (177 lines) and the agent docs existed but weren't committed. The repo's <code>.gitignore</code> ignores the agent config folder, so new rule files silently fail to commit. <span class="st built">Built</span> My own memory is split per repo, so one repo's facts never load in another. <span class="st planned">Planned</span> Move team facts out of personal memory and into the repo.</p>
+
+<h3>Lecture 4. One huge instruction file fails. Write a short map with a few hard rules</h3>
+<div class="say">
+<p>Models read the middle of a long file worst. So the entry file is a map, not a manual: 50 to 200 lines, linking out to topic docs.</p>
+<p>Hard rules stay at 15 or fewer. Each one carries a reason and a removal condition.</p>
+<p>My own config already works this way. Every rule names the check that enforces it. Once the mistake can't happen any more, I remove the row.</p>
+</div>
+<figure><svg data-fig="l4" role="img" aria-label="AGENTS.md as a short map linking to topic docs, with at most 15 hard rules"></svg>
+<figcaption>The entry file points out. Every rule carries its reason and when to drop it.</figcaption></figure>
+<p><span class="st built">Built</span> My rules table: rule, what enforces it, and a self-check. <span class="st planned">Planned</span> A root <code>AGENTS.md</code> under 150 lines, with <code>CLAUDE.md</code> as a symlink to it. Short notes in the five busiest packages. A CI check that fails when an agent doc links to a path that no longer exists.</p>
+
+<h3>Lecture 5. Long tasks lose the thread. Write down progress and decisions</h3>
+<div class="say">
+<p>For long work, I keep a map file plus one ticket file per open question, in the repo. Each closed ticket adds one line to the map with its answer.</p>
+<p>A new session reads the map and knows the next step in a couple of minutes. I've run several efforts this way, from a test strategy to an e2e framework rewrite.</p>
+</div>
+<figure><svg data-fig="l5" role="img" aria-label="Session one writes a plan file, session two reads it and resumes in under three minutes"></svg>
+<figcaption>State lives in a file, not in a chat history. The target is under three minutes to resume.</figcaption></figure>
+<p><span class="st built">Built</span> Map-and-ticket files for long efforts, plus a handoff note with the next step. <span class="st planned">Planned</span> One plan file per piece of work in <code>docs/plans/</code>, not one shared progress file. Many people work in the repo at once.</p>
+
+<h3>Lecture 6. Setup is its own phase. Prove the first run works</h3>
+<div class="say">
+<p>One day, every dependency query on a dev laptop failed on registry auth. An agent can't tell that apart from a broken repo.</p>
+<p>So I'd add a doctor command that checks the machine and prints the fix for each failure.</p>
+<p>I also timed a shared build cache across worktrees. A cold build took 144 seconds. With the cache it took 35, and every action hit the cache.</p>
+</div>
+<figure><svg data-fig="l6" role="img" aria-label="A doctor command checks five things and prints fixes; build time drops from 144 to 35 seconds with a shared cache"></svg>
+<figcaption>Prove the machine is ready before building on it. The cache matters once agents run in parallel worktrees.</figcaption></figure>
+<p><span class="st measured">Measured</span> 144 s cold, 35 s with the cache, 2,027 of 2,027 actions hit. <span class="st planned">Planned</span> A <code>doctor</code> command next to the existing PR-check command.</p>
+
+<h3>Lecture 7. Agents start too much and finish too little</h3>
+<div class="say">
+<p>My rule is one task, verified, before the next one. No "I'll also refactor this while I'm here."</p>
+<p>When I fix e2e failures, each issue gets its own bug ticket and its own commit in a stack. A reviewer sees one change at a time, and a revert removes exactly one fix.</p>
+</div>
+<figure><svg data-fig="l7" role="img" aria-label="Four tasks, one passing, one active, two waiting"></svg>
+<figcaption>Only one task is active. The next one waits until the current one passes.</figcaption></figure>
+<p><span class="st built">Built</span> One bug, one commit, stacked. <span class="st planned">Planned</span> A hard rule in the entry file.</p>
+
+<h3>Lecture 8. A feature list is part of the harness</h3>
+<div class="say">
+<p>Every task has four fields: the behaviour, the command that verifies it, a state, and the evidence. The state only moves to passing when that command passes.</p>
+<p>The course suggests a JSON file that tools update. I kept it in markdown on purpose. I want the shape to prove itself before I automate it.</p>
+</div>
+<figure><svg data-fig="l8" role="img" aria-label="A task card with four fields and a state machine from not started to passing"></svg>
+<figcaption>A task is passing when its command passes, not when the agent says so.</figcaption></figure>
+<p><span class="st planned">Planned</span> The four-field task shape in plan files.</p>
+
+<h3>Lecture 9. Agents declare victory early. The harness decides when work is done</h3>
+<div class="say">
+<p>The agent that writes a change doesn't get to say it's done. A separate reviewer, one that never saw the implementation, checks it against the ticket.</p>
+<p>For bug fixes, I want proof that the test catches the bug. Revert the fix and show the test going red.</p>
+<p>I tried that on a real fix. Reverting whole files broke the build, because the test used a constant from the fix. So the check needs three outcomes, not two.</p>
+</div>
+<figure><svg data-fig="l9" role="img" aria-label="Worker, gates, checker and human in a row; revert check with three outcomes"></svg>
+<figcaption>Top: the worker never marks its own work done. Bottom: the revert check has a third outcome.</figcaption></figure>
+<p><span class="st measured">Measured</span> One bug fix shipped with tests that stayed green without the fix. The revert trial gave a compile error, not a red test. <span class="st built">Built</span> I use a review skill that runs a standards review and a spec review in two separate subagents. <span class="st planned">Planned</span> A PR checkbox first, then a revert-check tool.</p>
+
+<h3>Lecture 10. Turn repeat review comments into checks whose errors say how to fix them</h3>
+<div class="say">
+<p>When a review comment repeats, it should become a build error. The error message says what to do instead, and an agent follows it like an instruction.</p>
+<p>Our build already runs 15 custom static analyzers on every compile. Adding a rule costs one package and one line. The bug study tells me which rules to write first.</p>
+</div>
+<figure><svg data-fig="l10" role="img" aria-label="Repeat comment becomes an analyzer; repeat agent mistake becomes a hook with a fixture test"></svg>
+<figcaption>Same move at two scales: the team's build, and my own agent setup.</figcaption></figure>
+<p><span class="st measured">Measured</span> The analyzer wiring exists, with 15 in-repo analyzers. <span class="st built">Built</span> The hooks from lecture 1. <span class="st planned">Planned</span> Analyzers for the bug-study patterns. Go <code>internal/</code> folders for layering, because the BUILD generator already makes those private.</p>
+
+<h3>Lecture 11. Observability belongs inside the harness</h3>
+<div class="say">
+<p>There are two views. The runtime view shows what happened. For us, that's a read-only MCP server that reads live cluster state.</p>
+<p>The process view shows why a change is acceptable. That's the PR description: the scope, how the author checked it, and what they left out.</p>
+</div>
+<figure><svg data-fig="l11" role="img" aria-label="Runtime view and process view side by side"></svg>
+<figcaption>One view for "what happened", one for "why is this change safe".</figcaption></figure>
+<p><span class="st built">Built</span> The read-only MCP server exists. I wrote its eval plan and its spec-gap plan. <span class="st planned">Planned</span> A fixed PR description shape.</p>
+
+<h3>Lecture 12. Every session leaves a clean state</h3>
+<div class="say">
+<p>Every session should leave the repo in a state the next one can trust. My sessions end with a fixed routine. I save what I learned, update the progress file and prune stale items.</p>
+<p>For code quality, we built a repo scorecard for coverage, complexity and infrastructure findings. It's published, and informational for now.</p>
+</div>
+<figure><svg data-fig="l12" role="img" aria-label="Exit checklist and repo scorecard"></svg>
+<figcaption>An exit checklist for each session, and a scorecard for the repo.</figcaption></figure>
+<p><span class="st built">Built</span> My end-of-session routine. The repo scorecard. <span class="st planned">Planned</span> The team exit checklist, scratch folders in <code>.gitignore</code>, and grades per package.</p>
+
+<h3>Lecture 13. A loop needs a goal, a check and a stop</h3>
+<div class="say">
+<p>A loop needs three things: a goal, a way to check it, and a condition to stop. The agent that makes a change can't be the one that checks it.</p>
+<p>I climb the maturity ladder one rung at a time. Today I run goal loops and one scheduled watcher for our e2e runs. The next rung is a nightly audit of the day's bug fixes, run by a different agent.</p>
+</div>
+<figure><svg data-fig="l13" role="img" aria-label="Four-rung maturity ladder for loops"></svg>
+<figcaption>Don't skip rungs. A loop is only as good as the check it calls.</figcaption></figure>
+<p><span class="st built">Built</span> The e2e watcher. <span class="st planned">Planned</span> The nightly revert audit and a weekly doc-cleanup loop.</p>
+
+<h3>Lecture 14. Use a graph only when a loop isn't enough</h3>
+<div class="say">
+<p>I only draw a graph when at least three of the course's five tests apply. Two of our processes pass: the bug-analysis pipeline and release qualification.</p>
+<p>For those, I'd write the graph down in a file, with an anchor to reality. For bug analysis, the anchor is real incidents. I wouldn't build a graph engine.</p>
+</div>
+<figure><svg data-fig="l14" role="img" aria-label="Bug analysis pipeline as a graph anchored to real incidents"></svg>
+<figcaption>I ran this pipeline twice by hand before calling it a graph.</figcaption></figure>
+<p><span class="st built">Built</span> The pipeline ran twice by hand. <span class="st planned">Planned</span> Write it down as a <code>graph.md</code>.</p>
+
+<!-- ============================================================ -->
+<h2 id="standards">5. Turning it into team standards</h2>
+
+<p>If I set standards for agent-assisted development across a whole engineering org, I'd write four. Each one needs a file every repo has, a check that enforces it, and a number we track. I'd pilot them in one repo before making them mandatory.</p>
+
+<h3>Standard 1. Context architecture</h3>
+<figure><svg data-fig="s1" role="img" aria-label="Root AGENTS.md links to package notes and topic docs; the CI reviewer only sees the root"></svg>
+<figcaption>The root file is the only one every consumer reads. Package notes load when the agent opens a file there.</figcaption></figure>
+<div class="say">
+<p>Every repo gets a root map of 50 to 200 lines, with at most 15 hard rules. Each rule has a reason and a removal condition. Busy packages get their own short notes. A link check stops the docs from rotting.</p>
+<p>We measure it with the fresh-session test.</p>
+</div>
+
+<h3>Standard 2. Three-layer verification gates</h3>
+<figure><svg data-fig="s2" role="img" aria-label="Three stacked layers: compile and static, affected tests, CI gate then staging or e2e"></svg>
+<figcaption>Each change passes the layer it belongs on. You can't skip a layer.</figcaption></figure>
+<div class="tw"><table>
+<thead><tr><th>Layer</th><th>What runs</th><th>Platform repo example</th></tr></thead>
+<tbody>
+<tr><td>1. Compile and static</td><td>Build, linters, custom analyzers, checks that generated files match</td><td><code>bazel build</code> with static analysis, then <code>tools static-check</code></td></tr>
+<tr><td>2. Affected tests</td><td>Every test that depends on the changed files, including integration tests</td><td><code>bazel query --keep_going "kind(go_test, rdeps(//..., set(&lt;files&gt;)))"</code>, about 6 s</td></tr>
+<tr><td>3. CI gate, then staging</td><td>The same gate CI runs. Cross-service changes also go through staging or e2e</td><td><code>tools pr-check</code>, then the e2e suite</td></tr>
+</tbody></table></div>
+<div class="say">
+<p>The commands for every layer live in the entry file, so the agent never guesses them. Bug fixes also need a revert check.</p>
+<p>And one trap: tests that touch real cloud accounts get a tag, and agents exclude them. Our affected-tests query once selected a test that does a real cloud apply.</p>
+</div>
+
+<h3>Standard 3. Worker and checker separation</h3>
+<figure><svg data-fig="s3" role="img" aria-label="Who sees what: worker, checker, CI reviewer, human"></svg>
+<figcaption>The checker gets the code, never the worker's conclusion.</figcaption></figure>
+<div class="say">
+<p>The worker can't mark its own work done. The checker gets the ticket and the diff, and never the worker's reasoning. A reviewer handed a conclusion tends to agree with it.</p>
+<p>Findings come back tagged P0, P1 or P2. A human still approves. Our platform changes real customer infrastructure, so the gates stay.</p>
+</div>
+
+<h3>Standard 4. Failure attribution</h3>
+<figure><svg data-fig="s4" role="img" aria-label="Loop: incident, harness layer, fix in harness, ablation"></svg>
+<figcaption>Every incident teaches the harness something, or the same mistake comes back.</figcaption></figure>
+<div class="say">
+<p>Every root-cause review of an agent-written change names the harness layer that let it through. A fix only counts if it changes the harness: a rule, a test, an analyzer or a doc.</p>
+<p>The bug study gives the starting categories. That's easier to agree on than a list made up from scratch.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="router">6. The router repo</h2>
+
+<p>Some agent work spans repos. The common case is a library upgrade. The change lands in the shared library repo. Then the platform repo has to bump the version in two files and run two tidy commands. An agent working inside the library repo never sees the platform half.</p>
+
+<figure><svg data-fig="r2" role="img" aria-label="Agent in the library repo cannot see the platform repo's half of the change"></svg>
+<figcaption>The problem. The second half of the change lives in a repo the agent never opened.</figcaption></figure>
+
+<p>A small separate repo can act as a router. Think of the directory board in an office lobby. It tells you payments is on floor 4 and how to get there. It doesn't keep payments' files. The picture stops working when an office moves and nobody updates the board. The router has the same weak spot, so it needs a check.</p>
+
+<figure><svg data-fig="r1" role="img" aria-label="A lobby board points to floors and holds no files"></svg>
+<figcaption>The router is the lobby board. It points to the floors and holds none of their files.</figcaption></figure>
+
+<div class="say">
+<p>For work that spans repos, I'd add one small router repo. It tells an agent which repo owns what, and the order changes must land in.</p>
+<p>It never copies a repo's rules. A fact written down twice was the top bug cause in my study, and a router that copies would be a third copy.</p>
+<p>Each repo keeps its own facts and its own gates. The router only points.</p>
+</div>
+
+<h3>Point, don't copy</h3>
+<figure><svg data-fig="r3" role="img" aria-label="Before: router copy drifts from the repo rule. After: router link points to the repo rule."></svg>
+<figcaption>A copy drifts the day the source changes. A link can only break, and a check can catch a broken link.</figcaption></figure>
+
+<div class="tw"><table>
+<thead><tr><th>In the router</th><th>Stays in each repo</th></tr></thead>
+<tbody>
+<tr><td>An index: what each repo owns, its <code>AGENTS.md</code> path, its owner, its PR base branch</td><td>The repo's own facts, hard rules and package notes</td></tr>
+<tr><td><code>graph.md</code>: who depends on whom, and the order changes land in</td><td>The verification commands. The router only links to them</td></tr>
+<tr><td>Plan files for work that crosses repos</td><td>Plan files for work inside one repo</td></tr>
+<tr><td>Cross-repo contracts, such as "the platform pins the library in two files"</td><td>The code that implements those contracts</td></tr>
+<tr><td>Shared skills and hooks, installed by a setup script</td><td>Repo-specific skills</td></tr>
+</tbody></table></div>
+
+<h3>Layout</h3>
+<pre><code>eng-router/
+  AGENTS.md      # map: what each repo is, when to open which, cross-repo rules
+  repos.yaml     # name, git URL, PR base branch, AGENTS.md path, owner
+  graph.md       # dependencies and landing order
+  plans/         # one file per cross-repo effort
+  skills/ hooks/ # shared harness
+  setup.sh       # clones or adds worktrees under ./repos/
+  repos/         # gitignored, never committed</code></pre>
+
+<figure><svg data-fig="r4" role="img" aria-label="Router repo on top, cloned repos below, each with its own AGENTS.md and gates"></svg>
+<figcaption>The agent starts in the router. A repo's own notes load only when the work reaches that repo.</figcaption></figure>
+
+<h3>A cross-repo change, step by step</h3>
+<figure><svg data-fig="r5" role="img" aria-label="Plan in router, PR one in library, tag, PR two in platform, checker reviews both"></svg>
+<figcaption>Each PR passes its own repo's gates, in the order <code>graph.md</code> gives. The checker sees both PRs and the plan together.</figcaption></figure>
+
+<ol>
+  <li>The agent writes a plan in the router. The order comes from <code>graph.md</code>.</li>
+  <li>The agent opens PR 1 in the library repo. It passes the library's own gates.</li>
+  <li>The library gets a release tag.</li>
+  <li>The agent opens PR 2 in the platform repo. It bumps both version files and runs both tidies, then passes the platform's gates.</li>
+  <li>A separate checker reviews both PRs and the plan together. Reviewing one PR alone misses the contract between them.</li>
+</ol>
+
+<h3>Rules for the router</h3>
+<div class="tw"><table>
+<thead><tr><th>Rule</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Plain clones, not git submodules</td><td>A submodule pins a commit. The agent then reads old code until someone bumps the pin.</td></tr>
+<tr><td>Record each repo's PR base branch</td><td>Some repos don't target <code>main</code>. An agent shouldn't guess.</td></tr>
+<tr><td>Load context only when the work gets there</td><td>The agent reads the router map at the start. A repo's notes load when the agent opens a file in that repo.</td></tr>
+<tr><td>Gates stay in the repos</td><td>The router never runs a repo's tests for it. It only sets the order.</td></tr>
+<tr><td>Add "router" as a failure layer</td><td>Use it for a stale index, a wrong landing order or a missing contract.</td></tr>
+<tr><td>Check the index</td><td>A CI job clones each listed repo and fails when an <code>AGENTS.md</code> path is missing.</td></tr>
+</tbody></table></div>
+
+<figure><svg data-fig="r6" role="img" aria-label="Router CI job clones each repo and checks that AGENTS.md exists"></svg>
+<figcaption>The index is a second record of where things live, so it gets its own check.</figcaption></figure>
+
+<p>A better version: each repo's <code>AGENTS.md</code> opens with a two-line summary, and the router builds its index from those lines. Then nobody keeps the index by hand.</p>
+
+<h3>When to build it</h3>
+<figure><svg data-fig="r7" role="img" aria-label="Decision: build the router only if cross-repo work is common and the fresh agent fails the cross-repo question"></svg>
+<figcaption>With two or three repos, an "Other repos" section in each entry file does the same job for less.</figcaption></figure>
+<div class="say">
+<p>I wouldn't build the router first. It has nothing to point at until each repo has its own map.</p>
+<p>To decide, I'd add a sixth question to the fresh-session test. It asks the agent to upgrade the library and make the platform use it. If an agent with only the platform repo open gets that wrong, the router is worth building.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="roadmap">7. The roadmap</h2>
+<figure><svg data-fig="road" role="img" aria-label="Timeline: phase 0 to phase 6 with the router after phase 1"></svg>
+<figcaption>Each phase pays off by itself, so you can stop after any of them.</figcaption></figure>
+
+<div class="tw"><table>
+<thead><tr><th>Phase</th><th>What it adds</th><th>Done when</th></tr></thead>
+<tbody>
+<tr><td>0. Measure</td><td>The fresh-session test as a baseline</td><td>Answers and times recorded</td></tr>
+<tr><td>1. Map in the repo</td><td>Root <code>AGENTS.md</code>, package notes, link check, team facts moved into the repo</td><td>A fresh agent answers questions 1 to 3 without hints</td></tr>
+<tr><td>Router</td><td>Index, landing order, cross-repo plans, index check</td><td>An agent lands a library change and the platform bump, in order</td></tr>
+<tr><td>2. Self-check</td><td>Verification layers, revert check, separate reviewer, doctor command</td><td>Five agent PRs in a row show output from the right layer</td></tr>
+<tr><td>3. Continuity</td><td>Plan files, start and end routine, one task at a time</td><td>A new session resumes someone else's plan in under 3 minutes</td></tr>
+<tr><td>4. Rules to errors</td><td>Analyzers from the bug study, <code>internal/</code> layering</td><td>Each rule fired on real code, and each hit was a real problem</td></tr>
+<tr><td>5. Observability</td><td>Runtime and process views, grades per package, twice-yearly trim</td><td>Ongoing</td></tr>
+<tr><td>6. Loops</td><td>Nightly revert audit, weekly doc cleanup, graphs written down</td><td>Each loop has a goal, a check and a stop</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================ -->
+<h2 id="not">8. What I chose not to take, and why</h2>
+<p>Saying no is part of the design. These are the parts of the course I left out, and the ideas I tried and dropped.</p>
+<div class="tw"><table>
+<thead><tr><th>Idea</th><th>Why it's out</th></tr></thead>
+<tbody>
+<tr><td>Fewer gates, faster merges</td><td>That suits apps where a bad merge is cheap to undo. Our platform changes customer infrastructure.</td></tr>
+<tr><td>A machine-updated feature list in JSON</td><td>Same four fields, kept in markdown until the shape proves itself.</td></tr>
+<tr><td>One root progress file and a Makefile</td><td>Many people work in parallel, and Bazel is the build. Progress goes in one file per plan.</td></tr>
+<tr><td>Traces for agent sessions</td><td>Too early. PR descriptions and plan files give the process view for now.</td></tr>
+<tr><td>A quieter build output to save context</td><td>A cached test prints 16 lines. The biggest failing log was 569 lines. There's no problem to solve.</td></tr>
+<tr><td>A scaffolder for new packages</td><td>8 controller folders appeared in 12 months. The BUILD generator already exists. A check that new packages get notes is enough.</td></tr>
+<tr><td>A graph engine</td><td>Write the graph down in a file. Two processes qualify, and neither needs an engine.</td></tr>
+<tr><td>A monorepo instead of a router</td><td>It moves every directory and breaks every open branch. The router gets the same agent benefit for a few small files.</td></tr>
+</tbody></table></div>
+
+<!-- ============================================================ -->
+<h2 id="qa">9. Questions they may ask</h2>
+<dl>
+<dt>What is a harness, in one sentence?</dt>
+<dd>Everything around the model that decides whether its work is right: instructions, tools, setup, saved state and checks.</dd>
+
+<dt>How do you stop agents from saying "done" too early?</dt>
+<dd>The agent doesn't decide. A task is passing only when its verification command passes. A separate checker reviews the ticket and the diff without the worker's notes. Bug fixes show a red test with the fix reverted.</dd>
+
+<dt>How do you know the harness is working?</dt>
+<dd>The fresh-session test. A brand-new agent answers five fixed questions, and I record the score and the time. I run it before and after each change. Twice a year, I switch one part off and see whether the score drops.</dd>
+
+<dt>How would you roll this out across many teams?</dt>
+<dd>Four standards, each with a file, a check and a number. I'd pilot them in one repo first. A conformance check in the repo scorecard turns each standard into pass or fail. A router repo handles work that crosses repos.</dd>
+
+<dt>Why not put everything in one big instruction file?</dt>
+<dd>Models read the middle of long files worst, and long files rot. A short map with links stays current. A link check fails the build when a target disappears.</dd>
+
+<dt>Doesn't the router repo just become another stale copy?</dt>
+<dd>Only if it copies. Mine only points. The pointers have a CI check, and the best version builds the index from each repo's own summary lines.</dd>
+
+<dt>What surprised you?</dt>
+<dd>The revert check. I expected red or green. On a real fix, I got a compile error, because the test used a constant the fix added. A useful tool has to report "couldn't build" and hand that case to a human.</dd>
+
+<dt>What would you do first on a new team?</dt>
+<dd>Run the fresh-session test, then study the last few months of closed bugs. Those two tell you which part of the harness is weakest. I wouldn't write any rules before that.</dd>
+
+<dt>What's the hardest part?</dt>
+<dd>Keeping it small. Every incident tempts you to add a rule. The cap of 15 rules, each with a removal condition, forces you to remove rules as often as you add them.</dd>
+</dl>
+
+<!-- ============================================================ -->
+<h2 id="numbers">10. Numbers to remember</h2>
+<div class="tw"><table>
+<thead><tr><th>Number</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>14 / 5</td><td>Lectures in the course / parts of a harness</td></tr>
+<tr><td>235</td><td>Closed bugs in my study</td></tr>
+<tr><td>52%</td><td>Primary causes that were a fact written down twice</td></tr>
+<tr><td>69%</td><td>Fixes that left something behind, usually a broken sibling copy</td></tr>
+<tr><td>28</td><td>Bugs that went unnoticed because destroy, rollback and first-run paths had no tests</td></tr>
+<tr><td>50–200, ≤15</td><td>Entry-file lines, hard rules</td></tr>
+<tr><td>27</td><td>Lines in the old entry file, with no map of the 19 controllers</td></tr>
+<tr><td>&lt; 3 min</td><td>Target time for a new session to resume a plan</td></tr>
+<tr><td>144 s → 35 s</td><td>Cold build vs. shared disk cache, 2,027 of 2,027 cache hits</td></tr>
+<tr><td>~6 s</td><td>The "which tests cover my change" query</td></tr>
+<tr><td>15</td><td>Custom static analyzers already running on every compile</td></tr>
+<tr><td>360 min</td><td>Longest e2e run, which went green without giving anyone confidence</td></tr>
+<tr><td>3 of 5</td><td>Graph tests that must apply before you draw a graph</td></tr>
+</tbody></table></div>
+
+<p class="back"><a href="../">← All artifacts</a></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  // Figure specs. Items: b=box, a=arrow, t=text, e=ellipse, l=line, x=cross-out. Coordinates in a 640-wide viewBox.
+  const F = {
+    pitch: { h: 330, items: [
+      { t: "e", cx: 320, cy: 165, w: 150, h: 120, tone: "accent", l: "The model" },
+      { t: "b", x: 245, y: 10, w: 150, h: 46, l: "Instructions" },
+      { t: "b", x: 20, y: 90, w: 150, h: 46, l: "Environment" },
+      { t: "b", x: 470, y: 90, w: 150, h: 46, l: "Tools" },
+      { t: "b", x: 20, y: 220, w: 150, h: 46, l: "State" },
+      { t: "b", x: 470, y: 220, w: 150, h: 46, l: "Feedback" },
+      { t: "a", p: [320, 56, 320, 103] },
+      { t: "a", p: [170, 113, 248, 140] },
+      { t: "a", p: [470, 113, 392, 140] },
+      { t: "a", p: [170, 243, 252, 195] },
+      { t: "a", p: [470, 243, 388, 195] },
+      { t: "t", x: 320, y: 305, l: "the harness = everything around the model", muted: true }
+    ]},
+    blame: { h: 265, items: [
+      { t: "t", x: 20, y: 18, l: "Before", anchor: "start", size: 22 },
+      { t: "b", x: 20, y: 34, w: 150, h: 60, l: "Agent ships\na bad change" },
+      { t: "b", x: 245, y: 34, w: 150, h: 60, l: "Blame the\nmodel", tone: "bad" },
+      { t: "b", x: 470, y: 34, w: 150, h: 60, l: "Reword the\nprompt" },
+      { t: "a", p: [170, 64, 245, 64] }, { t: "a", p: [395, 64, 470, 64] },
+      { t: "t", x: 20, y: 140, l: "After", anchor: "start", size: 22 },
+      { t: "b", x: 20, y: 156, w: 150, h: 60, l: "Agent ships\na bad change" },
+      { t: "b", x: 230, y: 156, w: 180, h: 60, l: "Which harness\nlayer let it in?", tone: "accent" },
+      { t: "b", x: 460, y: 156, w: 170, h: 60, l: "Fix that layer\n(rule, test, check)", tone: "good" },
+      { t: "a", p: [170, 186, 230, 186] }, { t: "a", p: [410, 186, 460, 186] },
+      { t: "t", x: 545, y: 245, l: "the same mistake can't come back", muted: true, anchor: "end" }
+    ]},
+    bugs: { h: 250, items: [
+      { t: "t", x: 20, y: 52, l: "Fact written\ndown twice", anchor: "start" },
+      { t: "b", x: 200, y: 30, w: 210, h: 44, tone: "bad" },
+      { t: "t", x: 425, y: 52, l: "52%", anchor: "start", size: 24 },
+      { t: "t", x: 20, y: 122, l: "Fix left a copy\nbroken", anchor: "start" },
+      { t: "b", x: 200, y: 100, w: 276, h: 44, tone: "warn" },
+      { t: "t", x: 491, y: 122, l: "69%", anchor: "start", size: 24 },
+      { t: "t", x: 20, y: 192, l: "Hidden by untested\ndestroy / rollback", anchor: "start" },
+      { t: "b", x: 200, y: 170, w: 48, h: 44, tone: "accent" },
+      { t: "t", x: 263, y: 192, l: "28 bugs went unnoticed", anchor: "start" },
+      { t: "l", p: [200, 20, 200, 228], dash: true }
+    ]},
+    l1: { h: 220, items: [
+      { t: "b", x: 10, y: 80, w: 180, h: 60, l: "Agent-written\nchange breaks", tone: "bad" },
+      { t: "b", x: 250, y: 10, w: 150, h: 32, l: "Instructions", size: 18 },
+      { t: "b", x: 250, y: 50, w: 150, h: 32, l: "Tools", size: 18 },
+      { t: "b", x: 250, y: 90, w: 150, h: 32, l: "Environment", size: 18, tone: "accent" },
+      { t: "b", x: 250, y: 130, w: 150, h: 32, l: "State", size: 18 },
+      { t: "b", x: 250, y: 170, w: 150, h: 32, l: "Feedback", size: 18 },
+      { t: "a", p: [190, 110, 250, 106] },
+      { t: "a", p: [400, 106, 450, 106] },
+      { t: "b", x: 450, y: 66, w: 180, h: 80, l: "Fix lands in that\nlayer, not only\nin the code", tone: "good" }
+    ]},
+    l2: { h: 200, items: [
+      { t: "b", x: 10, y: 40, w: 112, h: 54, l: "Instructions", size: 17 },
+      { t: "b", x: 135, y: 40, w: 112, h: 54, l: "Tools" },
+      { t: "b", x: 260, y: 40, w: 112, h: 54, l: "Environment", size: 17 },
+      { t: "b", x: 385, y: 40, w: 112, h: 54, l: "State\n(off)", tone: "bad", dash: true },
+      { t: "b", x: 510, y: 40, w: 112, h: 54, l: "Feedback" },
+      { t: "t", x: 320, y: 135, l: "turn one part off → run the same tasks → compare scores" },
+      { t: "t", x: 320, y: 172, l: "keep the part only if the score drops without it", muted: true }
+    ]},
+    l3: { h: 250, items: [
+      { t: "b", x: 10, y: 80, w: 160, h: 64, l: "Fresh agent\n+ repo only", tone: "accent" },
+      { t: "b", x: 205, y: 50, w: 245, h: 124, l: "5 questions:\nwhat is it? how is it organised?\nhow do I run it?\nhow do I check a change?\nwhat's in progress?", size: 18 },
+      { t: "b", x: 485, y: 80, w: 145, h: 64, l: "Score + time\nper question", tone: "good" },
+      { t: "a", p: [170, 112, 205, 112] }, { t: "a", p: [450, 112, 485, 112] },
+      { t: "b", x: 10, y: 186, w: 230, h: 50, l: "Personal memory files", dash: true },
+      { t: "t", x: 260, y: 211, l: "the agent can't see these", anchor: "start", muted: true }
+    ]},
+    l4: { h: 290, items: [
+      { t: "b", x: 20, y: 70, w: 200, h: 100, l: "AGENTS.md\n50–200 lines\na map, not a manual", tone: "accent" },
+      { t: "b", x: 390, y: 15, w: 230, h: 44, l: "Controllers map" },
+      { t: "b", x: 390, y: 88, w: 230, h: 44, l: "How to test" },
+      { t: "b", x: 390, y: 161, w: 230, h: 44, l: "Release process" },
+      { t: "a", p: [220, 100, 390, 37] }, { t: "a", p: [220, 120, 390, 110] }, { t: "a", p: [220, 140, 390, 183] },
+      { t: "t", x: 305, y: 70, l: "links", muted: true },
+      { t: "b", x: 20, y: 222, w: 290, h: 58, l: "≤ 15 hard rules, each with\na reason + removal condition", tone: "warn" },
+      { t: "b", x: 330, y: 222, w: 290, h: 58, l: "My version: each rule names\nthe hook that enforces it", tone: "good" }
+    ]},
+    l5: { h: 190, items: [
+      { t: "b", x: 10, y: 60, w: 140, h: 64, l: "Session 1" },
+      { t: "b", x: 215, y: 45, w: 210, h: 94, l: "Map / plan file\ndecisions made\nnext step", tone: "accent" },
+      { t: "b", x: 490, y: 52, w: 140, h: 80, l: "Session 2\nresumes in\n< 3 minutes", tone: "good" },
+      { t: "a", p: [150, 92, 215, 92] }, { t: "a", p: [425, 92, 490, 92] },
+      { t: "t", x: 182, y: 75, l: "writes", muted: true },
+      { t: "t", x: 457, y: 75, l: "reads", muted: true },
+      { t: "t", x: 320, y: 172, l: "state lives in a file, not in a chat history", muted: true }
+    ]},
+    l6: { h: 310, items: [
+      { t: "b", x: 10, y: 45, w: 150, h: 54, l: "doctor", tone: "accent", size: 22 },
+      { t: "b", x: 200, y: 10, w: 210, h: 128, l: "Bazel version\nregistry auth\nlibrary fetch access\ntest binaries\nshared disk cache", size: 18 },
+      { t: "b", x: 450, y: 45, w: 180, h: 60, l: "each failure\nprints its fix", tone: "good" },
+      { t: "a", p: [160, 72, 200, 72] }, { t: "a", p: [410, 75, 450, 75] },
+      { t: "t", x: 20, y: 205, l: "Cold build", anchor: "start" },
+      { t: "b", x: 175, y: 185, w: 374, h: 40, tone: "bad" },
+      { t: "t", x: 560, y: 205, l: "144 s", anchor: "start", size: 22 },
+      { t: "t", x: 20, y: 268, l: "Shared cache", anchor: "start" },
+      { t: "b", x: 175, y: 248, w: 91, h: 40, tone: "good" },
+      { t: "t", x: 280, y: 268, l: "35 s  (2,027 / 2,027 hits)", anchor: "start", size: 22 }
+    ]},
+    l7: { h: 200, items: [
+      { t: "b", x: 10, y: 50, w: 140, h: 64, l: "Task 1\npassing", tone: "good" },
+      { t: "b", x: 170, y: 50, w: 140, h: 64, l: "Task 2\nactive", tone: "accent" },
+      { t: "b", x: 330, y: 50, w: 140, h: 64, l: "Task 3\nwaiting", dash: true },
+      { t: "b", x: 490, y: 50, w: 140, h: 64, l: "Task 4\nwaiting", dash: true },
+      { t: "a", p: [150, 82, 170, 82] }, { t: "a", p: [310, 82, 330, 82] }, { t: "a", p: [470, 82, 490, 82] },
+      { t: "t", x: 320, y: 160, l: "finish and verify one task before you start the next", muted: true }
+    ]},
+    l8: { h: 260, items: [
+      { t: "b", x: 10, y: 15, w: 290, h: 230 },
+      { t: "t", x: 30, y: 45, l: "One task", anchor: "start", size: 23 },
+      { t: "t", x: 30, y: 90, l: "Behaviour: what it does", anchor: "start" },
+      { t: "t", x: 30, y: 130, l: "Verify: the command", anchor: "start" },
+      { t: "t", x: 30, y: 170, l: "State: not_started / active /\n            blocked / passing", anchor: "start" },
+      { t: "t", x: 30, y: 222, l: "Evidence: commit + output", anchor: "start" },
+      { t: "b", x: 330, y: 15, w: 140, h: 44, l: "not_started" },
+      { t: "b", x: 330, y: 105, w: 140, h: 44, l: "active", tone: "accent" },
+      { t: "b", x: 330, y: 195, w: 140, h: 44, l: "passing", tone: "good" },
+      { t: "b", x: 510, y: 105, w: 120, h: 44, l: "blocked", tone: "warn" },
+      { t: "a", p: [400, 59, 400, 105] }, { t: "a", p: [400, 149, 400, 195] },
+      { t: "a", p: [470, 120, 510, 120] }, { t: "a", p: [510, 136, 470, 136] },
+      { t: "t", x: 412, y: 172, l: "only when the command passes", anchor: "start", size: 17, muted: true }
+    ]},
+    l9: { h: 340, items: [
+      { t: "b", x: 5, y: 20, w: 150, h: 64, l: "Worker agent\nwrites it" },
+      { t: "b", x: 185, y: 20, w: 115, h: 64, l: "Gates\nlayers 1–3", tone: "warn" },
+      { t: "b", x: 330, y: 20, w: 175, h: 64, l: "Checker agent\nticket + diff only", tone: "accent" },
+      { t: "b", x: 530, y: 20, w: 105, h: 64, l: "Human\napproves", tone: "good" },
+      { t: "a", p: [155, 52, 185, 52] }, { t: "a", p: [300, 52, 330, 52] }, { t: "a", p: [505, 52, 530, 52] },
+      { t: "t", x: 320, y: 118, l: "the worker's notes never reach the checker", muted: true },
+      { t: "l", p: [10, 145, 630, 145], dash: true },
+      { t: "b", x: 10, y: 220, w: 170, h: 64, l: "Revert the fix,\nkeep the test" },
+      { t: "b", x: 245, y: 168, w: 210, h: 40, l: "red: test catches the bug", tone: "good", size: 18 },
+      { t: "b", x: 245, y: 232, w: 210, h: 40, l: "green: test is useless", tone: "bad", size: 18 },
+      { t: "b", x: 245, y: 296, w: 210, h: 40, l: "won't build: a human looks", tone: "warn", size: 18 },
+      { t: "a", p: [180, 240, 245, 188] }, { t: "a", p: [180, 252, 245, 252] }, { t: "a", p: [180, 264, 245, 314] },
+      { t: "t", x: 545, y: 250, l: "tried on a real fix:\nwhole-file revert\ndidn't compile", muted: true, size: 18 }
+    ]},
+    l10: { h: 230, items: [
+      { t: "t", x: 10, y: 14, l: "Team build (planned)", anchor: "start", muted: true },
+      { t: "b", x: 10, y: 28, w: 175, h: 60, l: "Same review\ncomment twice" },
+      { t: "b", x: 220, y: 28, w: 200, h: 60, l: "Custom analyzer\nruns on every build", tone: "accent" },
+      { t: "b", x: 455, y: 28, w: 175, h: 60, l: "Error says\nhow to fix it", tone: "good" },
+      { t: "a", p: [185, 58, 220, 58] }, { t: "a", p: [420, 58, 455, 58] },
+      { t: "t", x: 10, y: 136, l: "My agent setup (built)", anchor: "start", muted: true },
+      { t: "b", x: 10, y: 150, w: 175, h: 60, l: "Agent repeats\na mistake" },
+      { t: "b", x: 220, y: 150, w: 200, h: 60, l: "Hook blocks it\nbefore it runs", tone: "accent" },
+      { t: "b", x: 455, y: 150, w: 175, h: 60, l: "Past mistake\nbecomes a test", tone: "good" },
+      { t: "a", p: [185, 180, 220, 180] }, { t: "a", p: [420, 180, 455, 180] }
+    ]},
+    l11: { h: 215, items: [
+      { t: "b", x: 20, y: 15, w: 270, h: 50, l: "Runtime view: what happened", tone: "accent", size: 18 },
+      { t: "b", x: 20, y: 85, w: 270, h: 110, l: "Read-only MCP server\nlive cluster state\nno side effects" },
+      { t: "b", x: 350, y: 15, w: 270, h: 50, l: "Process view: why it's safe", tone: "warn", size: 18 },
+      { t: "b", x: 350, y: 85, w: 270, h: 110, l: "PR description\nscope · how the author checked it\nwhat they left out" },
+      { t: "a", p: [155, 65, 155, 85] }, { t: "a", p: [485, 65, 485, 85] }
+    ]},
+    l12: { h: 230, items: [
+      { t: "b", x: 15, y: 15, w: 285, h: 200 },
+      { t: "t", x: 35, y: 42, l: "Before you stop:", anchor: "start", size: 22 },
+      { t: "b", x: 35, y: 66, w: 14, h: 14 }, { t: "t", x: 60, y: 73, l: "build passes", anchor: "start" },
+      { t: "b", x: 35, y: 96, w: 14, h: 14 }, { t: "t", x: 60, y: 103, l: "tests pass", anchor: "start" },
+      { t: "b", x: 35, y: 126, w: 14, h: 14 }, { t: "t", x: 60, y: 133, l: "plan file updated", anchor: "start" },
+      { t: "b", x: 35, y: 156, w: 14, h: 14 }, { t: "t", x: 60, y: 163, l: "no debug code left", anchor: "start" },
+      { t: "b", x: 35, y: 186, w: 14, h: 14 }, { t: "t", x: 60, y: 193, l: "generated files clean", anchor: "start" },
+      { t: "b", x: 350, y: 40, w: 270, h: 96, l: "Repo scorecard\ncoverage · complexity\ninfra-code findings", tone: "good" },
+      { t: "t", x: 485, y: 170, l: "built and published,\ninformational for now", muted: true }
+    ]},
+    l13: { h: 300, items: [
+      { t: "t", x: 20, y: 28, l: "every loop needs: a goal, a check, a stop", anchor: "start" },
+      { t: "b", x: 10, y: 230, w: 180, h: 60, l: "1 Goal runner\nfix until green", tone: "good", size: 18 },
+      { t: "b", x: 160, y: 170, w: 180, h: 60, l: "2 Scheduled task\ne2e watcher", tone: "good", size: 18 },
+      { t: "b", x: 310, y: 110, w: 180, h: 60, l: "3 Maker + checker\nnightly revert audit", tone: "warn", size: 18 },
+      { t: "b", x: 460, y: 50, w: 170, h: 60, l: "4 Fleets\nnot yet", dash: true, size: 18 },
+      { t: "t", x: 100, y: 205, l: "built", muted: true },
+      { t: "t", x: 400, y: 90, l: "planned", muted: true }
+    ]},
+    l14: { h: 260, items: [
+      { t: "b", x: 5, y: 40, w: 135, h: 60, l: "Split bugs\ninto batches" },
+      { t: "b", x: 165, y: 40, w: 125, h: 60, l: "Analyse\neach batch" },
+      { t: "b", x: 315, y: 40, w: 150, h: 60, l: "Recode blind\n(second pass)" },
+      { t: "b", x: 490, y: 40, w: 140, h: 60, l: "Reconcile", tone: "accent" },
+      { t: "a", p: [140, 70, 165, 70] }, { t: "a", p: [290, 70, 315, 70] }, { t: "a", p: [465, 70, 490, 70] },
+      { t: "b", x: 190, y: 160, w: 260, h: 50, l: "Anchor: real incidents", tone: "good" },
+      { t: "a", p: [560, 100, 450, 180], dash: true },
+      { t: "t", x: 320, y: 240, l: "a graph only when ≥ 3 of 5 tests apply, and no graph engine", muted: true, size: 18 }
+    ]},
+    s1: { h: 300, items: [
+      { t: "b", x: 10, y: 20, w: 165, h: 60, l: "CI reviewer\n(can't open files)", tone: "warn", size: 18 },
+      { t: "b", x: 220, y: 20, w: 200, h: 60, l: "Root AGENTS.md\nthe map", tone: "accent" },
+      { t: "a", p: [175, 50, 220, 50] },
+      { t: "t", x: 440, y: 50, l: "only the root file\nreaches the reviewer", anchor: "start", muted: true, size: 18 },
+      { t: "b", x: 20, y: 135, w: 170, h: 60, l: "Package A\nnotes" },
+      { t: "b", x: 235, y: 135, w: 170, h: 60, l: "Package B\nnotes" },
+      { t: "b", x: 450, y: 135, w: 170, h: 60, l: "Package C\nnotes" },
+      { t: "a", p: [280, 80, 105, 135] }, { t: "a", p: [320, 80, 320, 135] }, { t: "a", p: [360, 80, 535, 135] },
+      { t: "b", x: 220, y: 235, w: 200, h: 50, l: "Topic docs" },
+      { t: "a", p: [105, 195, 240, 235], dash: true }, { t: "a", p: [320, 195, 320, 235], dash: true }, { t: "a", p: [535, 195, 400, 235], dash: true },
+      { t: "t", x: 15, y: 255, l: "package notes load when\nthe agent opens a file there", anchor: "start", muted: true, size: 16 }
+    ]},
+    s2: { h: 300, items: [
+      { t: "t", x: 320, y: 25, l: "climb in order, never skip a layer", muted: true },
+      { t: "b", x: 20, y: 50, w: 600, h: 60, l: "Layer 3 · the CI gate, then staging or e2e (hours)", tone: "accent" },
+      { t: "b", x: 20, y: 130, w: 600, h: 60, l: "Layer 2 · tests that cover the changed files (minutes)", tone: "warn" },
+      { t: "b", x: 20, y: 210, w: 600, h: 60, l: "Layer 1 · compile + static checks (seconds)", tone: "good" },
+      { t: "a", p: [600, 210, 600, 190] }, { t: "a", p: [600, 130, 600, 110] }
+    ]},
+    s3: { h: 240, items: [
+      { t: "b", x: 5, y: 15, w: 150, h: 46, l: "Worker", tone: "accent" },
+      { t: "b", x: 165, y: 15, w: 150, h: 46, l: "Checker", tone: "warn" },
+      { t: "b", x: 325, y: 15, w: 150, h: 46, l: "CI reviewer", tone: "soft" },
+      { t: "b", x: 485, y: 15, w: 150, h: 46, l: "Human", tone: "good" },
+      { t: "b", x: 5, y: 75, w: 150, h: 110, l: "sees: ticket,\nrepo, tools\n\ncan't: mark\nit done", size: 17 },
+      { t: "b", x: 165, y: 75, w: 150, h: 110, l: "sees: ticket,\ndiff only\n\ncan't: edit\nthe code", size: 17 },
+      { t: "b", x: 325, y: 75, w: 150, h: 110, l: "sees: diff +\nroot AGENTS.md\n\ncan't: open\nother files", size: 17 },
+      { t: "b", x: 485, y: 75, w: 150, h: 110, l: "sees: all\nof it\n\nnever\nskipped", size: 17 },
+      { t: "t", x: 320, y: 220, l: "the gates decide \"done\", never the worker", muted: true }
+    ]},
+    s4: { h: 270, items: [
+      { t: "b", x: 245, y: 10, w: 150, h: 50, l: "Incident", tone: "bad" },
+      { t: "b", x: 455, y: 105, w: 175, h: 60, l: "Which harness\nlayer let it in?", tone: "accent" },
+      { t: "b", x: 245, y: 205, w: 150, h: 60, l: "Fix lands in\nthe harness", tone: "good" },
+      { t: "b", x: 10, y: 105, w: 180, h: 60, l: "Twice a year:\nturn one part off", tone: "warn" },
+      { t: "a", p: [395, 35, 520, 105] }, { t: "a", p: [540, 165, 395, 228] },
+      { t: "a", p: [245, 235, 100, 165] }, { t: "a", p: [100, 105, 245, 35] }
+    ]},
+    r1: { h: 270, items: [
+      { t: "b", x: 10, y: 30, w: 230, h: 210, tone: "accent" },
+      { t: "t", x: 125, y: 58, l: "Lobby board", size: 24 },
+      { t: "t", x: 30, y: 110, l: "Search → floor 7", anchor: "start" },
+      { t: "t", x: 30, y: 160, l: "Payments → floor 4", anchor: "start" },
+      { t: "t", x: 30, y: 210, l: "Billing → floor 2", anchor: "start" },
+      { t: "b", x: 360, y: 85, w: 270, h: 50, l: "Floor 7: Search's own files" },
+      { t: "b", x: 360, y: 145, w: 270, h: 50, l: "Floor 4: Payments' own files" },
+      { t: "b", x: 360, y: 205, w: 270, h: 50, l: "Floor 2: Billing's own files" },
+      { t: "a", p: [215, 110, 360, 110] }, { t: "a", p: [235, 160, 360, 170] }, { t: "a", p: [215, 210, 360, 230] },
+      { t: "t", x: 495, y: 40, l: "the board holds no files", muted: true }
+    ]},
+    r2: { h: 230, items: [
+      { t: "b", x: 10, y: 30, w: 260, h: 170, dash: true },
+      { t: "t", x: 140, y: 55, l: "Library repo", size: 22 },
+      { t: "b", x: 35, y: 100, w: 210, h: 60, l: "Agent works here", tone: "accent" },
+      { t: "b", x: 370, y: 30, w: 260, h: 170, dash: true },
+      { t: "t", x: 500, y: 55, l: "Platform repo", size: 22 },
+      { t: "b", x: 390, y: 95, w: 220, h: 72, l: "bump 2 version files\nrun 2 tidy commands", tone: "bad" },
+      { t: "a", p: [245, 130, 390, 130], dash: true },
+      { t: "t", x: 318, y: 112, l: "?", size: 30 },
+      { t: "t", x: 320, y: 218, l: "the agent never sees the second half", muted: true }
+    ]},
+    r3: { h: 260, items: [
+      { t: "t", x: 10, y: 22, l: "Before: the router copies", anchor: "start", size: 21 },
+      { t: "b", x: 10, y: 40, w: 190, h: 64, l: "Repo rule\n(now v2)" },
+      { t: "b", x: 430, y: 40, w: 200, h: 64, l: "Router's copy\n(still v1)", tone: "bad" },
+      { t: "l", p: [200, 72, 430, 72], dash: true },
+      { t: "t", x: 315, y: 60, l: "drifts", muted: true },
+      { t: "t", x: 10, y: 152, l: "After: the router points", anchor: "start", size: 21 },
+      { t: "b", x: 10, y: 170, w: 190, h: 64, l: "Repo rule\n(v2)", tone: "good" },
+      { t: "b", x: 430, y: 170, w: 200, h: 64, l: "Router link\nto the repo rule", tone: "good" },
+      { t: "a", p: [430, 202, 200, 202] },
+      { t: "t", x: 315, y: 188, l: "points to", muted: true }
+    ]},
+    r4: { h: 300, items: [
+      { t: "b", x: 180, y: 10, w: 280, h: 90, l: "Router repo\nAGENTS.md · repos.yaml\ngraph.md · plans/", tone: "accent" },
+      { t: "b", x: 10, y: 170, w: 190, h: 76, l: "Platform repo\nown AGENTS.md\nown gates", size: 18 },
+      { t: "b", x: 225, y: 170, w: 190, h: 76, l: "Library repo\nown AGENTS.md\nown gates", size: 18 },
+      { t: "b", x: 440, y: 170, w: 190, h: 76, l: "Product repo\nown AGENTS.md\nown gates", size: 18 },
+      { t: "a", p: [250, 100, 105, 170], dash: true }, { t: "a", p: [320, 100, 320, 170], dash: true }, { t: "a", p: [390, 100, 535, 170], dash: true },
+      { t: "t", x: 470, y: 128, l: "setup.sh clones", muted: true, anchor: "start", size: 17 },
+      { t: "t", x: 320, y: 280, l: "a repo's notes load only when the work reaches it", muted: true }
+    ]},
+    r5: { h: 360, items: [
+      { t: "b", x: 210, y: 10, w: 220, h: 60, l: "1 Plan in router\norder from graph.md", tone: "accent" },
+      { t: "b", x: 20, y: 110, w: 230, h: 60, l: "2 PR in library repo\nits own gates" },
+      { t: "b", x: 20, y: 210, w: 230, h: 50, l: "3 Tag a release" },
+      { t: "b", x: 380, y: 110, w: 250, h: 84, l: "4 PR in platform repo\nbump both files, both tidies\nits own gates", size: 18 },
+      { t: "b", x: 205, y: 290, w: 230, h: 60, l: "5 Checker reviews\nboth PRs + the plan", tone: "good" },
+      { t: "a", p: [260, 70, 150, 110] }, { t: "a", p: [135, 170, 135, 210] },
+      { t: "a", p: [250, 235, 380, 175] }, { t: "a", p: [505, 194, 400, 290] }
+    ]},
+    r6: { h: 240, items: [
+      { t: "t", x: 320, y: 25, l: "better: build the index from each repo's own 2-line summary", muted: true, size: 18 },
+      { t: "b", x: 10, y: 70, w: 150, h: 60, l: "Router\nCI job", tone: "accent" },
+      { t: "b", x: 200, y: 70, w: 190, h: 60, l: "Clone each repo\nin repos.yaml" },
+      { t: "b", x: 430, y: 70, w: 200, h: 60, l: "AGENTS.md path\nexists?", tone: "warn" },
+      { t: "a", p: [160, 100, 200, 100] }, { t: "a", p: [390, 100, 430, 100] },
+      { t: "b", x: 410, y: 180, w: 90, h: 44, l: "pass", tone: "good" },
+      { t: "b", x: 520, y: 180, w: 110, h: 44, l: "fail the job", tone: "bad", size: 18 },
+      { t: "a", p: [490, 130, 455, 180] }, { t: "a", p: [570, 130, 575, 180] },
+      { t: "t", x: 448, y: 158, l: "yes", muted: true, size: 17 }, { t: "t", x: 592, y: 158, l: "no", muted: true, size: 17 }
+    ]},
+    r7: { h: 270, items: [
+      { t: "b", x: 200, y: 10, w: 240, h: 64, l: "Does agent work cross\nrepos often?", tone: "warn" },
+      { t: "b", x: 10, y: 130, w: 270, h: 64, l: "No: add an \"Other repos\"\nsection to each AGENTS.md", size: 18 },
+      { t: "b", x: 330, y: 115, w: 300, h: 64, l: "Yes, and a fresh agent fails\nthe cross-repo question", size: 18 },
+      { t: "b", x: 395, y: 210, w: 170, h: 48, l: "Build the router", tone: "good" },
+      { t: "a", p: [250, 74, 150, 130] }, { t: "a", p: [390, 74, 480, 115] }, { t: "a", p: [480, 179, 480, 210] },
+      { t: "t", x: 180, y: 96, l: "no", muted: true }, { t: "t", x: 455, y: 92, l: "yes", muted: true }
+    ]},
+    road: { h: 220, items: [
+      { t: "l", p: [20, 110, 620, 110] },
+      { t: "e", cx: 30, cy: 110, w: 18, h: 18, tone: "accent" }, { t: "t", x: 30, y: 70, l: "0\nMeasure", size: 17 },
+      { t: "e", cx: 115, cy: 110, w: 18, h: 18, tone: "accent" }, { t: "t", x: 115, y: 150, l: "1\nMap in repo", size: 17 },
+      { t: "e", cx: 200, cy: 110, w: 22, h: 22, tone: "good" }, { t: "t", x: 200, y: 70, l: "Router", size: 19 },
+      { t: "e", cx: 285, cy: 110, w: 18, h: 18, tone: "accent" }, { t: "t", x: 285, y: 150, l: "2\nSelf-check", size: 17 },
+      { t: "e", cx: 370, cy: 110, w: 18, h: 18, tone: "accent" }, { t: "t", x: 370, y: 70, l: "3\nContinuity", size: 17 },
+      { t: "e", cx: 455, cy: 110, w: 18, h: 18, tone: "accent" }, { t: "t", x: 455, y: 150, l: "4\nRules → errors", size: 17 },
+      { t: "e", cx: 535, cy: 110, w: 18, h: 18, tone: "accent" }, { t: "t", x: 535, y: 70, l: "5\nObservability", size: 17 },
+      { t: "e", cx: 610, cy: 110, w: 18, h: 18, tone: "accent" }, { t: "t", x: 610, y: 150, l: "6\nLoops", size: 17 },
+      { t: "t", x: 320, y: 205, l: "the router comes after phase 1, once each repo has a map", muted: true, size: 18 }
+    ]}
+  };
+
+  function colors() {
+    const s = getComputedStyle(document.documentElement);
+    const g = k => s.getPropertyValue(k).trim();
+    return { fg: g("--fg"), muted: g("--muted"), tone: { accent: g("--accent"), good: g("--good"), warn: g("--warn"), bad: g("--bad"), soft: g("--soft") } };
+  }
+
+  // Plain-SVG stand-in for rough.js, used only if the CDN script fails to load.
+  function plainRc() {
+    const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    const st = o => ({ stroke: o.stroke, "stroke-width": o.strokeWidth, fill: o.fill ? o.fill : "none", "fill-opacity": o.fill ? 0.18 : 1, "stroke-dasharray": o.strokeLineDash ? o.strokeLineDash.join(" ") : "none" });
+    return {
+      rectangle: (x, y, w, h, o) => el("rect", Object.assign({ x, y, width: w, height: h, rx: 6 }, st(o))),
+      ellipse: (cx, cy, w, h, o) => el("ellipse", Object.assign({ cx, cy, rx: w / 2, ry: h / 2 }, st(o))),
+      line: (x1, y1, x2, y2, o) => el("line", Object.assign({ x1, y1, x2, y2 }, st(o)))
+    };
+  }
+
+  function text(svg, x, y, s, o, c) {
+    const size = o.size || 19, lines = String(s).split("\n"), lh = size * 1.15;
+    const t = document.createElementNS(NS, "text");
+    t.setAttribute("text-anchor", o.anchor || "middle");
+    t.setAttribute("font-family", "Caveat, cursive");
+    t.setAttribute("font-size", size);
+    t.setAttribute("font-weight", "600");
+    t.setAttribute("fill", o.muted ? c.muted : c.fg);
+    t.setAttribute("class", "lbl");
+    lines.forEach((ln, i) => {
+      const ts = document.createElementNS(NS, "tspan");
+      ts.setAttribute("x", x);
+      ts.setAttribute("y", y + (i - (lines.length - 1) / 2) * lh + size * 0.33);
+      ts.textContent = ln;
+      t.appendChild(ts);
+    });
+    svg.appendChild(t);
+  }
+
+  function draw(svg, spec) {
+    svg.innerHTML = "";
+    svg.setAttribute("viewBox", "0 0 640 " + spec.h);
+    const c = colors();
+    const rc = window.rough ? rough.svg(svg) : plainRc();
+    let seed = 7;
+    const opt = it => {
+      const o = { stroke: c.fg, strokeWidth: 1.4, roughness: 1.1, bowing: 0.8, seed: seed++ };
+      if (it.tone) Object.assign(o, { fill: c.tone[it.tone], fillStyle: "hachure", hachureGap: 7, fillWeight: 0.7 });
+      if (it.dash) o.strokeLineDash = [6, 5];
+      return o;
+    };
+    for (const it of spec.items) {
+      if (it.t === "b") {
+        svg.appendChild(rc.rectangle(it.x, it.y, it.w, it.h, opt(it)));
+        if (it.l) text(svg, it.x + it.w / 2, it.y + it.h / 2, it.l, it, c);
+      } else if (it.t === "e") {
+        svg.appendChild(rc.ellipse(it.cx, it.cy, it.w, it.h, opt(it)));
+        if (it.l) text(svg, it.cx, it.cy, it.l, Object.assign({ size: 24 }, it), c);
+      } else if (it.t === "l") {
+        const [x1, y1, x2, y2] = it.p;
+        svg.appendChild(rc.line(x1, y1, x2, y2, opt(it)));
+      } else if (it.t === "a") {
+        const [x1, y1, x2, y2] = it.p, o = opt(it);
+        svg.appendChild(rc.line(x1, y1, x2, y2, o));
+        const a = Math.atan2(y2 - y1, x2 - x1), L = 11, s = 0.45;
+        const head = Object.assign({}, o, { strokeLineDash: undefined });
+        svg.appendChild(rc.line(x2, y2, x2 - L * Math.cos(a - s), y2 - L * Math.sin(a - s), head));
+        svg.appendChild(rc.line(x2, y2, x2 - L * Math.cos(a + s), y2 - L * Math.sin(a + s), head));
+      } else if (it.t === "x") {
+        const o = Object.assign(opt({}), { stroke: c.tone.bad, strokeWidth: 2 });
+        svg.appendChild(rc.line(it.x, it.y, it.x + it.w, it.y + it.h, o));
+        svg.appendChild(rc.line(it.x + it.w, it.y, it.x, it.y + it.h, o));
+      } else if (it.t === "t") {
+        text(svg, it.x, it.y, it.l, it, c);
+      }
+    }
+  }
+
+  function render() {
+    document.querySelectorAll("svg[data-fig]").forEach(svg => {
+      const spec = F[svg.dataset.fig];
+      if (spec) draw(svg, spec);
+    });
+  }
+  render();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+})();
+</script>
+</body>
+</html>
