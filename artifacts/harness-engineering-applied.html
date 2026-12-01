@@ -85,8 +85,8 @@
 
 <div class="say">
 <p>A harness is everything around the model. It's the instructions the agent reads and the tools it can run. It's also the setup it starts in, the state it picks up from the last session, and the checks that tell it when it's done.</p>
-<p>My starting point is simple. When a capable agent gets a change wrong, I look at the harness before I blame the model.</p>
-<p>That held on our platform repo. Agents rarely got the Go wrong. They got it wrong because nothing told them a fact already lived in two other places. Or because nothing checked that their new test could fail at all.</p>
+<p>When a capable agent gets a change wrong, I look at the harness before I blame the model.</p>
+<p>On our platform repo, agents rarely failed on the code itself. They failed because nothing told them a fact already lived somewhere else, or nothing checked that their test could fail.</p>
 </div>
 
 <figure><svg data-fig="pitch" role="img" aria-label="The model in the middle, with five harness parts around it"></svg>
@@ -177,24 +177,24 @@
 <h3>Lecture 1. When an agent fails, look at the harness first</h3>
 <div class="say">
 <p class="k">What we saw</p>
-<p>In September, a refactor left an unused import. The build printed "FAILED TO BUILD", but the same command ran the commit and push anyway, because nothing checked the exit code. Three broken commits reached the remote.</p>
-<p>I wrote a rule against it. In October, a commit slipped through an unchecked pipe again.</p>
+<p>We kept adding rules to the instruction file, and the model still skipped them now and then.</p>
 <p class="k">What we did</p>
-<p>I stopped treating it as a model problem. I moved the rule out of the instructions and into a hook that blocks the command before it runs. The hook has a self-test, and its fixtures are the real commands that went wrong.</p>
+<p>I stopped treating that as a model problem. Any rule that has to hold every time moved out of the instructions and into a hook that blocks the action before it runs.</p>
+<p>Each hook has a self-test built from the real mistakes it's meant to stop.</p>
 <p class="k">Why this way</p>
-<p>A written rule is advice. The model follows it most of the time, and "most of the time" is how three broken commits got out. A hook works every time. Real fixtures prove it catches what actually happened, not what I imagined.</p>
+<p>A written rule is advice, and the model follows advice most of the time. A hook works every time. Testing it against real past mistakes proves it catches what actually happened.</p>
 </div>
 <figure><svg data-fig="l1" role="img" aria-label="A broken change is traced to one of five layers, and the fix lands in that layer"></svg>
 <figcaption>Name the layer that let the mistake through, then fix that layer.</figcaption></figure>
 
-<h3>Lecture 2. A harness has five parts, and each one has to earn its place</h3>
+<h3>Lecture 2. A harness has five parts</h3>
 <div class="say">
 <p class="k">What we saw</p>
-<p>Agents got platform changes wrong in ways that had nothing to do with writing Go. Adding more rules didn't help. Models follow a limited number of instructions, and every weak rule dilutes the strong ones.</p>
+<p>Adding more rules didn't help. Every weak rule dilutes the strong ones.</p>
 <p class="k">What we did</p>
-<p>I scored the repo against the five parts: instructions, tools, environment, state and feedback. The gaps were clear. No map, no ticket access, state in my personal files, no verification commands written down.</p>
+<p>I scored the repo on each part. There was no map, no ticket access, state lived in my personal files, and nobody had written down the check commands.</p>
 <p class="k">Why this way</p>
-<p>Scoring by part tells you which part to fix first. The plan is to switch one part off twice a year and rerun the same tasks. If the score doesn't drop, that part goes.</p>
+<p>Scoring by part shows what to fix first. The plan is to switch one part off twice a year and rerun the same tasks. If the score holds, that part goes.</p>
 </div>
 <figure><svg data-fig="l2" role="img" aria-label="Five parts in a row, one switched off, compare scores"></svg>
 <figcaption>Switch one part off, run the same tasks, and compare.</figcaption></figure>
@@ -202,13 +202,14 @@
 <h3>Lecture 3. If it's not in the repo, the agent can't see it</h3>
 <div class="say">
 <p class="k">What we saw</p>
-<p>My own sessions worked well because my personal memory carried about 420 KB of repo facts. A teammate's agent got none of that.</p>
-<p>We also found that our CI review bot can't open files. Rules routed to sub-folders would never reach it. Only the root instruction file does.</p>
+<p>My sessions worked because my personal memory held about 420 KB of repo facts. A teammate's agent had none of it.</p>
+<p>Our CI review bot can't open files, so it only ever sees the root instruction file.</p>
 <p class="k">What we did</p>
-<p>I set up a fresh-session test. A brand-new agent gets only the repo and five questions. What is this system? How is it organised? How do I run it? How do I check a change? What's in progress? We record the answers and the time.</p>
-<p>Review rules go in the root file. Team facts move out of personal memory and into the repo.</p>
+<p>Team facts moved into the repo, and review rules moved into the root file.</p>
+<p>Then I designed a fresh-session eval. A new agent gets only the repo and five questions. What is this? How is it organised? How do I run it? How do I check a change? What's in progress? We score each answer and time it.</p>
+<p>I designed it to run whenever a harness change merges. That means a change to any part: state format, the agent model, feedback, tools, environment or instructions. Progress notes don't count, because they change every session.</p>
 <p class="k">Why this way</p>
-<p>The fresh-session test measures what a teammate's agent sees, not what mine sees. We run it before and after every harness change, so it's the baseline and the progress check in one.</p>
+<p>It measures what a teammate's agent sees, not what mine sees. Running it on every harness change makes it a regression test for context.</p>
 </div>
 <figure><svg data-fig="l3" role="img" aria-label="Fresh agent with only the repo answers five questions; personal memory is invisible to it"></svg>
 <figcaption>Personal memory doesn't count, because the agent can't see it.</figcaption></figure>
@@ -216,15 +217,12 @@
 <h3>Lecture 4. A short map beats a long manual</h3>
 <div class="say">
 <p class="k">What we saw</p>
-<p>My memory files grew until the largest repo injected about 190 KB into every session. Pruning kept it in check, but pruning removed entries that were still useful.</p>
-<p>Separately, our root-cause skill kept giving answers that named a test layer but never a runnable test.</p>
+<p>Models read the middle of long files worst. Our memory files had grown to 190 KB per session.</p>
 <p class="k">What we did</p>
-<p>The entry file becomes a map of 50 to 200 lines that links out to topic docs. Hard rules stay at 15 or fewer, and each one has a reason and a removal condition.</p>
-<p>For my own memory, I built a retrieval layer. Each prompt now pulls only the matching memories, not all of them. Pruned entries go to a searchable archive, so nothing disappears.</p>
-<p>For the skill, I added required output slots: a coverage verdict, a concrete test scenario and a number.</p>
+<p>The entry file becomes a map of 50 to 200 lines that links out to topic docs. It holds at most 15 hard rules, each with a reason and a removal condition.</p>
+<p>For memory, each prompt now pulls only the notes that match it.</p>
 <p class="k">Why this way</p>
-<p>Models read the middle of long files worst, so short wins. I kept the memory as plain markdown with simple keyword search. No database means no index that can go stale.</p>
-<p>For the skill, a "never skip the test" rule would have backfired. When the problem is a missing piece of the answer, a required slot works better than a ban. I checked that with an A/B run on a real defect.</p>
+<p>Short and linked beats long and complete. The removal condition stops the rule list from only ever growing.</p>
 </div>
 <figure><svg data-fig="l4" role="img" aria-label="AGENTS.md as a short map linking to topic docs, with at most 15 hard rules"></svg>
 <figcaption>The entry file points out. Every rule carries its reason and when to drop it.</figcaption></figure>
@@ -232,11 +230,11 @@
 <h3>Lecture 5. Long tasks lose the thread, so write it down</h3>
 <div class="say">
 <p class="k">What we saw</p>
-<p>The team cancelled two earlier tickets for a reusable e2e test library. When I researched why, I found no written reason. Meanwhile, each new scenario copied 374 to 523 lines of test harness.</p>
+<p>Our bigger efforts ran for weeks, across dozens of sessions. Decisions made in a chat were gone by the next one.</p>
 <p class="k">What we did</p>
-<p>For long efforts I keep a map file plus one ticket file per open question, in the repo. Each closed ticket adds one line to the map with its answer. A handoff note says the next step.</p>
+<p>Each effort gets a map file, plus one ticket file per open question. A closed ticket adds one line to the map with its answer. A handoff note names the next step.</p>
 <p class="k">Why this way</p>
-<p>The decisions and their reasons live in a file the next session reads, so they don't die in a chat history. It's one file per effort, not one shared progress file, because many people work in the repo at once. A new session picks up in a couple of minutes.</p>
+<p>The next session reads the file and picks up in minutes. It's one file per effort, not one shared progress file, because many people work in the repo at once.</p>
 </div>
 <figure><svg data-fig="l5" role="img" aria-label="Session one writes a plan file, session two reads it and resumes in under three minutes"></svg>
 <figcaption>State lives in a file, not in a chat history.</figcaption></figure>
@@ -244,13 +242,13 @@
 <h3>Lecture 6. Setup is its own phase</h3>
 <div class="say">
 <p class="k">What we saw</p>
-<p>On one day, every dependency query on a dev laptop failed on registry auth. An agent can't tell that apart from a broken repo.</p>
-<p>We also had 14 worktrees on one laptop, each 4 to 31 GB, sharing no compiled work. A cold test build took 144 seconds.</p>
+<p>To an agent, a setup failure like expired registry auth looks exactly like a code bug.</p>
+<p>We also had 14 worktrees on one laptop that shared no build work.</p>
 <p class="k">What we did</p>
-<p>I tested a shared build cache across worktrees. The same build took 35 seconds, and 2,027 of 2,027 actions hit the cache.</p>
-<p>The next piece is a doctor command. It checks Bazel, registry auth, library access, test binaries and the cache, and prints the fix for each failure.</p>
+<p>A shared build cache took a cold test build from 144 seconds to 35.</p>
+<p>I also designed a doctor command. It checks the machine and prints the fix for each failure.</p>
 <p class="k">Why this way</p>
-<p>The doctor sits in the tools CLI next to the PR check, which agents already call. Each failure prints its fix, because an agent follows an error message like an instruction. The cache matters as soon as agents run in parallel worktrees.</p>
+<p>Prove the machine works before you trust any result from it. The cache pays off as soon as agents run in parallel.</p>
 </div>
 <figure><svg data-fig="l6" role="img" aria-label="A doctor command checks five things and prints fixes; build time drops from 144 to 35 seconds with a shared cache"></svg>
 <figcaption>Prove the machine is ready before building on it.</figcaption></figure>
@@ -258,23 +256,23 @@
 <h3>Lecture 7. One task at a time</h3>
 <div class="say">
 <p class="k">What we saw</p>
-<p>Debugging an e2e run to green turns up many separate issues. Without a rule, they pile into one big work-in-progress commit. Then nobody can review or revert one fix on its own.</p>
+<p>During e2e debugging, fixes piled up into one big commit that nobody could review.</p>
 <p class="k">What we did</p>
-<p>Each issue gets its own bug ticket and its own commit, stacked on one branch. PRs open one per commit, when the stack is ready.</p>
+<p>Now each issue gets one ticket and one commit, stacked on a branch.</p>
 <p class="k">Why this way</p>
-<p>A reviewer reads one change at a time. A revert removes exactly one fix. And the ticket trail shows what broke, in the order we found it.</p>
+<p>A reviewer reads one change at a time, and a revert removes exactly one fix.</p>
 </div>
 <figure><svg data-fig="l7" role="img" aria-label="Four tasks, one passing, one active, two waiting"></svg>
 <figcaption>Only one task is active. The next one waits until the current one passes.</figcaption></figure>
 
-<h3>Lecture 8. "Done" needs a definition the agent can't argue with</h3>
+<h3>Lecture 8. Define "done" so the agent can't argue with it</h3>
 <div class="say">
 <p class="k">What we saw</p>
-<p>The platform reported a failed restore as succeeded. The code treated "finished" as "succeeded", and the program stamps the finish time on failure too. The one test added with the fix still passed when we removed the fix.</p>
+<p>A fix shipped with a test that still passed after we removed the fix.</p>
 <p class="k">What we did</p>
-<p>Every task gets four fields. The behaviour, the command that checks it, a state, and the evidence. The state only moves to passing when that command passes.</p>
+<p>Every task gets four fields: the behaviour, the command that checks it, a state and the evidence. It's passing only when that command passes.</p>
 <p class="k">Why this way</p>
-<p>"Done" now means a command passed, not that someone said so. I kept it in markdown, not a JSON file a tool updates. I want the shape to prove itself before I automate it.</p>
+<p>Done means a command passed, not that the agent said so. I kept it in markdown first, and I'll automate it once the shape holds.</p>
 </div>
 <figure><svg data-fig="l8" role="img" aria-label="A task card with four fields and a state machine from not started to passing"></svg>
 <figcaption>A task is passing when its command passes, not when the agent says so.</figcaption></figure>
@@ -282,13 +280,13 @@
 <h3>Lecture 9. The worker doesn't mark its own work done</h3>
 <div class="say">
 <p class="k">What we saw</p>
-<p>Two bug fixes shipped with tests that stayed green with the fix removed. In both cases the author's own checks passed. The checks just never asked whether the test could fail.</p>
+<p>Two bug fixes passed their authors' checks with tests that couldn't fail.</p>
 <p class="k">What we did</p>
-<p>A separate checker reviews every change. It gets the ticket and the diff, and never the worker's reasoning. Our review runs as two subagents with fresh context: one checks the coding standards, one checks the change against the ticket.</p>
-<p>For bug fixes we add a revert check. Remove the fix, keep the test, and show the test going red.</p>
+<p>A separate checker with fresh context reviews every change. It gets the ticket and the diff, never the worker's reasoning. One subagent checks the coding standards and another checks the change against the ticket.</p>
+<p>Next, bug fixes get a revert check. Remove the fix, keep the test, and the test has to go red.</p>
 <p class="k">Why this way</p>
-<p>A reviewer that reads the worker's reasoning inherits its blind spots. A fresh one has to work it out from the code. We're also deciding whether our eval judge should run on a different model family from the agent it grades.</p>
-<p>The revert check has three outcomes, not two. I tried it on a real fix, and reverting whole files broke the build, because the test used a constant from the fix. So "couldn't build" is its own result, and a human looks at it.</p>
+<p>A reviewer that reads the worker's reasoning inherits its blind spots.</p>
+<p>The revert check has three outcomes, not two: red, green and "couldn't build". The last one goes to a person.</p>
 </div>
 <figure><svg data-fig="l9" role="img" aria-label="Worker, gates, checker and human in a row; revert check with three outcomes"></svg>
 <figcaption>Top: the worker never marks its own work done. Bottom: the revert check has a third outcome.</figcaption></figure>
@@ -296,12 +294,12 @@
 <h3>Lecture 10. Turn repeat mistakes into errors that say how to fix them</h3>
 <div class="say">
 <p class="k">What we saw</p>
-<p>Each new e2e scenario copied the same test harness, and the copies had already drifted apart in six ways. In code review, the same comments came back again and again.</p>
+<p>Every new e2e scenario copied the same test harness, and the copies had drifted apart. Review comments kept repeating.</p>
 <p class="k">What we did</p>
-<p>We made e2e tests plain Go values: an ordered list of steps and a list of expectations. A shared core runs them, polls the platform and cleans up. All 15 known tests fit in 40 lines or fewer.</p>
-<p>For repeat review comments, the plan is custom static analyzers. Our build already runs 15 of them on every compile.</p>
+<p>We turned e2e tests into plain Go values that one shared core runs. All 15 tests fit in 40 lines or fewer.</p>
+<p>Next, repeat review comments become static analyzers. The build already runs 15 of them.</p>
 <p class="k">Why this way</p>
-<p>We chose Go values over a YAML format because the compiler checks every test. With YAML, a typo shows up at run time, hours into a tenant create. Analyzers cost one package and one line each, and their error message tells the agent what to do instead.</p>
+<p>The compiler checks every test. An analyzer's error message tells the agent what to do instead.</p>
 </div>
 <figure><svg data-fig="l10" role="img" aria-label="Repeat comment becomes an analyzer; repeat agent mistake becomes a hook with a fixture test"></svg>
 <figcaption>Same move at two scales: the team's build, and my own agent setup.</figcaption></figure>
@@ -309,13 +307,11 @@
 <h3>Lecture 11. Observability belongs inside the harness</h3>
 <div class="say">
 <p class="k">What we saw</p>
-<p>Our live-cluster tools had traps for agents. One tool's description said it set a context for later calls, which wasn't true. Lists said "there's more" but gave no way to get the rest.</p>
-<p>On the process side, an RCA said "the controller crashes". It actually returned an error and retried, and the pod never restarted. A loose word cost a correction round.</p>
+<p>Our live-cluster tools misled agents. One description claimed a tool set a context for later calls, and lists said "there's more" with no way to get it.</p>
 <p class="k">What we did</p>
-<p>The runtime view is a read-only MCP server over live clusters. I wrote a gap plan against the current MCP spec, with an eval run before and after the work.</p>
-<p>The process view is the PR description and the RCA. They state the scope, how the author checked it, and what they left out. Every "crash", "start" or "retry" cites the line of code that does it.</p>
+<p>A read-only MCP server gives the runtime view. The PR description gives the process view: the scope, how it was checked and what was left out.</p>
 <p class="k">Why this way</p>
-<p>The server stays read-only, so an agent investigating production can't change it. The tool descriptions get the fixes, because that's where the agent misreads.</p>
+<p>Read-only means an agent investigating production can't change it. We fix the tool descriptions because that's where the agent misreads.</p>
 </div>
 <figure><svg data-fig="l11" role="img" aria-label="Runtime view and process view side by side"></svg>
 <figcaption>One view for "what happened", one for "why is this change safe".</figcaption></figure>
@@ -323,12 +319,12 @@
 <h3>Lecture 12. Every session leaves a clean state</h3>
 <div class="say">
 <p class="k">What we saw</p>
-<p>Sessions ended with lessons only in the chat, and the next session started without them. On the code side, nobody could say how healthy the repo itself was.</p>
+<p>Lessons stayed in the chat, so the next session started without them. And nobody could say how healthy the code itself was.</p>
 <p class="k">What we did</p>
-<p>My sessions end with a fixed routine. It saves what I learned, updates the progress file and archives stale items.</p>
-<p>For the repo, we built a scorecard for coverage, complexity and infrastructure findings. Every exclusion lives in its own file, with a comment saying why.</p>
+<p>Sessions end with a fixed routine: save the lessons, update progress, archive stale notes.</p>
+<p>A repo scorecard tracks coverage, complexity and infrastructure findings.</p>
 <p class="k">Why this way</p>
-<p>The scorecard is informational, not a gate, until the numbers earn trust. Exclusions sit in one commented file so anyone can see, add or remove one. Hidden flags would make the number lie quietly.</p>
+<p>The scorecard stays informational until its numbers earn trust. Exclusions live in one commented file, so the number can't quietly lie.</p>
 </div>
 <figure><svg data-fig="l12" role="img" aria-label="Exit checklist and repo scorecard"></svg>
 <figcaption>An exit checklist for each session, and a scorecard for the repo.</figcaption></figure>
@@ -336,11 +332,12 @@
 <h3>Lecture 13. A loop needs a goal, a check and a stop</h3>
 <div class="say">
 <p class="k">What we saw</p>
-<p>An e2e run lasts hours. Watching it meant asking the agent to poll again and again. Each poll pulled huge status objects into the context.</p>
+<p>Watching a multi-hour e2e run meant prompting the agent again and again, and every poll flooded its context.</p>
 <p class="k">What we did</p>
-<p>I wrote the poll procedure once, as a scheduled watcher. Each poll runs in isolation and reports back a short summary. The next rung is a nightly audit of the day's bug fixes, run by a different agent from the one that wrote them.</p>
+<p>A scheduled watcher polls in isolation and reports a short summary.</p>
+<p>Next is a nightly audit of the day's bug fixes, run by a different agent from the one that wrote them.</p>
 <p class="k">Why this way</p>
-<p>Every loop has a goal, a check and a stopping condition. Without them it just burns tokens. Climbing one rung at a time means each loop only calls checks we already trust.</p>
+<p>Without a stop condition, a loop just burns tokens. Each rung only calls checks we already trust.</p>
 </div>
 <figure><svg data-fig="l13" role="img" aria-label="Four-rung maturity ladder for loops"></svg>
 <figcaption>Don't skip rungs. A loop is only as good as the check it calls.</figcaption></figure>
@@ -348,11 +345,11 @@
 <h3>Lecture 14. Use a graph only when a loop isn't enough</h3>
 <div class="say">
 <p class="k">What we saw</p>
-<p>The bug study needed 235 bugs coded the same way. One pass by one reader drifts as it goes.</p>
+<p>The bug study needed 235 bugs coded the same way.</p>
 <p class="k">What we did</p>
-<p>We ran it as a fixed pipeline. Split into batches, analyse each batch, recode blind, then reconcile the two passes. We ran it by hand twice.</p>
+<p>We ran it as a fixed pipeline: batch, analyse, recode blind, reconcile. We ran it by hand twice.</p>
 <p class="k">Why this way</p>
-<p>The blind second pass catches drift in the first. I'd write the graph down in a file, anchored to real incidents, and stop there. Two runs don't justify a graph engine.</p>
+<p>The blind pass catches drift in the first one. The graph lives in a file, because two runs don't justify an engine.</p>
 </div>
 <figure><svg data-fig="l14" role="img" aria-label="Bug analysis pipeline as a graph anchored to real incidents"></svg>
 <figcaption>A graph only when at least three of the course's five tests apply.</figcaption></figure>
@@ -367,11 +364,11 @@
 <figcaption>The root file is the only one every consumer reads.</figcaption></figure>
 <div class="say">
 <p class="k">What we saw</p>
-<p>The CI review bot only ever saw the root file. Personal memory made my agent look good and left teammates' agents blind. Long instruction files diluted the rules that mattered.</p>
+<p>The CI review bot only sees the root file. Personal memory helped my agent and nobody else's. Long instruction files buried the rules that mattered.</p>
 <p class="k">The standard</p>
-<p>Every repo gets a root map of 50 to 200 lines, with at most 15 hard rules. Each rule has a reason and a removal condition. Busy packages get their own short notes. A link check fails the build when a doc points at a path that no longer exists.</p>
+<p>Every repo gets a root map of 50 to 200 lines with at most 15 hard rules, each with a reason and a removal condition. Busy packages get short notes of their own. A link check fails the build when a doc points at a path that's gone.</p>
 <p class="k">How we measure it</p>
-<p>The fresh-session test, run before and after each change.</p>
+<p>The fresh-session eval, designed to run on every harness change.</p>
 </div>
 
 <h3>Standard 2. Three-layer verification gates</h3>
@@ -386,11 +383,11 @@
 </tbody></table></div>
 <div class="say">
 <p class="k">What we saw</p>
-<p>Agents guessed which tests to run, because the commands weren't written down. The e2e suite took hours and still didn't catch the bugs that mattered. And the affected-tests query once picked a test that does a real cloud apply with whatever credentials the shell has.</p>
+<p>Agents guessed which tests to run, because nobody had written the commands down. Once, the "affected tests" query picked a test that does a real cloud apply.</p>
 <p class="k">The standard</p>
 <p>The commands for every layer live in the entry file. Tests that touch real cloud accounts get a tag, and agents exclude them. Bug fixes add the revert check.</p>
 <p class="k">Why three layers</p>
-<p>Each layer is roughly ten times slower than the one below it. Catching a bug at the lowest layer that can see it keeps the feedback fast. The middle layer, integration tests with a faked infra job, is where the untested destroy and rollback paths get covered.</p>
+<p>Each layer is roughly ten times slower than the one below it, so catch a bug at the lowest layer that can see it. The middle layer is where the untested destroy and rollback paths get covered.</p>
 </div>
 
 <h3>Standard 3. Worker and checker separation</h3>
@@ -398,11 +395,11 @@
 <figcaption>The checker gets the code, never the worker's conclusion.</figcaption></figure>
 <div class="say">
 <p class="k">What we saw</p>
-<p>Bug fixes passed their author's checks with tests that couldn't fail. Review output also came back as a flat list, so nobody knew what to fix first.</p>
+<p>Bug fixes passed their authors' checks with tests that couldn't fail.</p>
 <p class="k">The standard</p>
 <p>The worker can't mark its own work done. The checker gets the ticket and the diff, never the worker's reasoning. Findings come back tagged P0, P1 or P2. A human still approves.</p>
 <p class="k">Why this way</p>
-<p>A reviewer handed a conclusion tends to agree with it. Priorities tell the author what blocks the merge and what's a question. We keep the human gate because our platform changes real customer infrastructure.</p>
+<p>A reviewer handed a conclusion tends to agree with it. The human gate stays because our platform changes real customer infrastructure.</p>
 </div>
 
 <h3>Standard 4. Failure attribution</h3>
@@ -410,11 +407,11 @@
 <figcaption>Every incident teaches the harness something, or the same mistake comes back.</figcaption></figure>
 <div class="say">
 <p class="k">What we saw</p>
-<p>69% of fixes left something behind. We were fixing the code and leaving the gap that let the bug in.</p>
+<p>69% of fixes left something behind. We fixed the code and left the gap that let the bug in.</p>
 <p class="k">The standard</p>
 <p>Every root-cause review of an agent-written change names the harness layer that let it through. A fix only counts if it changes the harness: a rule, a test, an analyzer or a doc.</p>
 <p class="k">Why this way</p>
-<p>The bug study gives the starting categories, so we argue about data, not opinions. The twice-yearly switch-off test removes anything that stopped paying for itself.</p>
+<p>The bug study gives us the categories, so we argue from data. The twice-yearly switch-off test removes anything that stopped paying for itself.</p>
 </div>
 
 <!-- ============================================================ -->
@@ -448,12 +445,11 @@
 
 <div class="say">
 <p class="k">What we saw</p>
-<p>I was carrying cross-repo facts by hand, in my personal memory. A library upgrade needs a version bump in two files of the platform repo, plus two tidy commands. Some tickets' code lives in a different repo with a different PR base branch, and its local build doesn't work on my laptop. An e2e config change needs a rebuild of the wrapper image, not the runner image.</p>
-<p>An agent working in one repo never sees the other half. A teammate's agent doesn't have my memory at all.</p>
+<p>I was carrying cross-repo facts in my head. A library upgrade, for example, also needs a version bump in two files of the platform repo. An agent working in one repo never sees the other half.</p>
 <p class="k">What I designed</p>
-<p>One small router repo. It says which repo owns what, and the order changes must land in. It holds plans for cross-repo work and the shared skills and hooks. It never copies a repo's rules.</p>
+<p>One small router repo. It says which repo owns what and the order changes land in, and it never copies a repo's rules.</p>
 <p class="k">Why this way</p>
-<p>A fact written down twice was the top bug cause in my study. A router that copied each repo's rules would just add a third copy. So it only points, and each repo keeps its own facts and its own gates.</p>
+<p>A fact kept in two places was the top bug cause in my study. A router that copied rules would add a third copy. So it only points, and each repo keeps its own facts and gates.</p>
 </div>
 
 <figure><svg data-fig="r2" role="img" aria-label="Agent in the library repo cannot see the platform repo's half of the change"></svg>
@@ -524,7 +520,7 @@
 <figcaption>With two or three repos, an "Other repos" section in each entry file does the same job for less.</figcaption></figure>
 <div class="say">
 <p>The router comes after each repo has its own map, because before that it has nothing to point at.</p>
-<p>To decide whether we need it, I add a sixth question to the fresh-session test. It asks the agent to upgrade the library and make the platform use it. If an agent with only the platform repo open gets that wrong, the router is worth building.</p>
+<p>The trigger is a sixth eval question: upgrade the library and make the platform use it. If an agent with only the platform repo open gets that wrong, build the router.</p>
 </div>
 
 <!-- ============================================================ -->
@@ -570,7 +566,7 @@
 <dd>The agent doesn't decide. A task is passing only when its command passes. A separate checker reviews the ticket and the diff without the worker's notes. Bug fixes show a red test with the fix removed. We learned that from two fixes whose tests passed without them.</dd>
 
 <dt>How do you know the harness works?</dt>
-<dd>The fresh-session test. A brand-new agent answers five fixed questions, and we record the score and the time. We run it before and after each change. Twice a year we switch one part off and see whether the score drops.</dd>
+<dd>A fresh-session eval. A new agent answers five fixed questions about the repo, and we score and time it. It's designed to run on every harness change. Twice a year, we'd switch one part off and see if the score drops.</dd>
 
 <dt>Why not just write better prompts?</dt>
 <dd>A prompt is advice. I had a written rule against chaining commits after an unchecked build, and it still slipped. A hook blocks that command every time, and its test replays the real slip.</dd>
