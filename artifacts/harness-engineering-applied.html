@@ -67,11 +67,13 @@
 <nav>
 <ol>
   <li><a href="#idea">The idea in one minute</a></li>
+  <li><a href="#built">What we built</a></li>
   <li><a href="#evidence">Where I started</a></li>
   <li><a href="#five">The five parts of a harness</a></li>
   <li><a href="#lectures">The 14 lectures</a></li>
   <li><a href="#standards">Four team standards</a></li>
   <li><a href="#ontology">The platform ontology</a></li>
+  <li><a href="#memory">Memory as recall degrades</a></li>
   <li><a href="#router">The router repo</a></li>
   <li><a href="#roadmap">The roadmap</a></li>
   <li><a href="#not">What I chose not to do</a></li>
@@ -96,7 +98,55 @@
 <figcaption>Rewording a prompt fixes one run. Fixing the layer fixes every run after it.</figcaption></figure>
 
 <!-- ============================================================ -->
-<h2 id="evidence">2. Where I started: 235 closed bugs</h2>
+<h2 id="built">2. What we built</h2>
+
+<h3>Instructions</h3>
+<ol>
+<li>We wrote an <code>AGENTS.md</code> at the root of each repo. It says what the system is, lists the first-run and check commands for each test layer, holds at most 15 hard rules (each with a reason and a removal condition) and links to topic docs.</li>
+<li>We added short notes to the busiest packages: what each owns, what state it trusts and how to test it.</li>
+<li>We set up a router repo above all the repos. It holds an index of which repo owns what, the order cross-repo changes land in, and plans for cross-repo work. It points to each repo's <code>AGENTS.md</code> and never copies it.</li>
+<li>We set writing standards for agent-facing text, with a plain-English linter and a humanize pass.</li>
+</ol>
+<h3>Tools</h3>
+<ol start="5">
+<li>We built a read-only MCP server for live cluster state, and about 20 skills for on-call debugging on top of it.</li>
+<li>We built an ontology for each repo's resources: kinds, relationships, finalizer owners and controller apps. Each is compiled into one versioned file and exposed through graph tools. On the platform repo, eval passes went from 3 to 10 and tool calls dropped 55%.</li>
+<li>We gave the root-cause skill required output slots, so every RCA ends with a runnable test scenario.</li>
+</ol>
+<h3>Environment</h3>
+<ol start="8">
+<li>We added a <code>doctor</code> command that checks a dev machine and prints the fix for each failure.</li>
+<li>We shared one build cache across worktrees, which took a cold test build from 144 s to 35 s.</li>
+<li>We tagged tests that touch real cloud accounts, and agents skip them.</li>
+</ol>
+<h3>State</h3>
+<ol start="11">
+<li>We set up a local memory system for each developer. Hooks load global and per-repo memory at session start, back up before compaction and commit at session end. Skills end the session, save lessons to a knowledge base and prune stale notes.</li>
+<li>Once we saw that loading all memory at session start was bloating every session, we built selective recall. Each prompt pulls only the matching notes, and pruned notes go to a searchable archive. We could have used an off-the-shelf memory tool, and we may later, but what we built step by step does the job, so there's no need yet.</li>
+<li>We built a recall band that shows which memories were pulled for each prompt.</li>
+<li>We built an idea shelf, so every developer can park ideas with a problem, a proposal, a way to test it and pointers.</li>
+<li>We track multi-week efforts in map files with one ticket per open question, so any session picks up where the last one stopped.</li>
+</ol>
+<h3>Feedback</h3>
+<ol start="16">
+<li>We moved rules that must always hold out of the instructions and into hooks that block the action. Each hook has a self-test built from real past mistakes.</li>
+<li>We split writing from reviewing. The reviewer is a fresh agent that sees only the ticket and the diff, never the writer's reasoning, and it tags findings P0, P1 or P2.</li>
+<li>Every bug fix needs a revert check. Remove the fix, keep the test, and the test has to go red. "Couldn't build" goes to a person.</li>
+<li>We set up evals for skills, tools and ontologies. Cases come from snapshots of real clusters across environments, plus a generator that scans for failing objects and turns them into cases. A pass/fail LLM judge grades them.</li>
+<li>We set up a fresh-session eval: a new agent gets only the repo and five questions. It runs, along with the skill and ontology evals, whenever a harness change merges, meaning any change to state format, agent model, feedback, tools, environment or instructions.</li>
+<li>We turned repeat review comments into static analyzers whose error message says what to do instead. The first rules come from a study of 235 closed bugs.</li>
+<li>We turned e2e tests into plain Go values run by one shared core. Each test is 40 lines or fewer.</li>
+<li>We publish a repo scorecard for coverage, complexity and infrastructure findings.</li>
+</ol>
+<h3>Loops</h3>
+<ol start="24">
+<li>We run a scheduled watcher on multi-hour e2e runs that reports a short summary.</li>
+<li>We run a nightly audit of the day's bug fixes with a different agent from the one that wrote them.</li>
+<li>Twice a year we switch off one harness part and rerun the evals. If the score holds, that part goes.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="evidence">3. Where I started: 235 closed bugs</h2>
 
 <div class="say">
 <p class="k">What we saw</p>
@@ -122,7 +172,7 @@
 </tbody></table></div>
 
 <!-- ============================================================ -->
-<h2 id="five">3. The five parts, and where the repo stood</h2>
+<h2 id="five">4. The five parts, and where the repo stood</h2>
 
 <p>I scored the platform repo against the five parts. This told me which part to fix first, instead of adding rules everywhere.</p>
 
@@ -172,7 +222,7 @@
 </details>
 
 <!-- ============================================================ -->
-<h2 id="lectures">4. The 14 lectures</h2>
+<h2 id="lectures">5. The 14 lectures</h2>
 
 <h3>Lecture 1. When an agent fails, look at the harness first</h3>
 <div class="say">
@@ -355,7 +405,7 @@
 <figcaption>A graph only when at least three of the course's five tests apply.</figcaption></figure>
 
 <!-- ============================================================ -->
-<h2 id="standards">5. Four team standards</h2>
+<h2 id="standards">6. Four team standards</h2>
 
 <p>To set standards for agent-assisted development across an engineering org, I'd write four. Each one gets a file every repo has, a check that enforces it, and a number we track. I'd pilot them in one repo before making them mandatory.</p>
 
@@ -415,7 +465,7 @@
 </div>
 
 <!-- ============================================================ -->
-<h2 id="ontology">6. The platform ontology</h2>
+<h2 id="ontology">7. The platform ontology</h2>
 
 <div class="say">
 <p class="k">What we saw</p>
@@ -441,7 +491,60 @@
 <p>The ontology and the router are the same idea at two sizes. The router is a map of which repo owns what. The ontology is a map of which resource depends on what. Both point to the source of truth and never copy it.</p>
 
 <!-- ============================================================ -->
-<h2 id="router">7. The router repo</h2>
+<h2 id="memory">8. Memory: what happens as recall degrades</h2>
+
+<div class="say">
+<p class="k">What we saw</p>
+<p>Loading every memory file at session start grew to about 190 KB per session. Most of it had nothing to do with the task.</p>
+<p class="k">What we did</p>
+<p>A hook now runs on each prompt. It does a keyword search over the same markdown files and adds only the best matches, within a budget. A small core of rules and active work still loads at session start.</p>
+<p>We also wrote an eval: 60 real prompts, each with the notes it should pull. When we shipped it, the right note was in the top five 82% of the time.</p>
+<p class="k">What happened next</p>
+<p>Six weeks later the same eval scored 66%. Wrong notes per unrelated prompt went from 3 to 17.5, and the core grew from 104 KB to 134 KB. Latency stayed fine, under 300 ms.</p>
+<p>A threshold sweep showed the ceiling. With no score bar at all, recall only reaches 71%. So the right note isn't ranking in the top five, and no threshold can fix that.</p>
+<p class="k">Why this way</p>
+<p>The eval caught the drop. Latency looked healthy the whole time, so without the eval we wouldn't have known.</p>
+</div>
+
+<figure><svg data-fig="memflow" role="img" aria-label="Session start loads a capped core, each prompt runs keyword search and adds the top notes"></svg>
+<figcaption>Two paths into the agent: a small core at session start, and a few matching notes on every prompt.</figcaption></figure>
+
+<h3>Why the 13 misses missed</h3>
+<div class="tw"><table>
+<thead><tr><th>Cause</th><th>Misses</th><th>Example</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>Same meaning, different words</td><td>5</td><td>"How did we gate the rollout of tenant upgrades" against a note titled "upgrade / rollback state machine"</td><td>Embeddings</td></tr>
+<tr><td>A long paste drowned the question</td><td>4</td><td>A pasted review comment outweighed the one-line question</td><td>Weight the user's words over pasted text</td></tr>
+<tr><td>Near miss, right note at rank 6 to 8</td><td>3</td><td>"bootstrap lambda" landed at rank 6</td><td>A wider window or a reranker</td></tr>
+<tr><td>The note was pruned</td><td>1</td><td>The expected note no longer exists</td><td>Fix the eval case</td></tr>
+</tbody></table></div>
+
+<h3>The ladder: when to move up</h3>
+<p>Each step costs more to build and run than the one below it. We move up only when the eval says the current step can't recover.</p>
+
+<figure><svg data-fig="memladder" role="img" aria-label="Six steps from loading everything to GraphRAG or a managed tool"></svg>
+<figcaption>Climb only when the trigger fires. Each step keeps markdown as the source of truth.</figcaption></figure>
+
+<div class="tw"><table>
+<thead><tr><th>Step</th><th>What it is</th><th>Move up when</th></tr></thead>
+<tbody>
+<tr><td>1. Load it all (CAG)</td><td>Put the whole memory in context at session start and lean on prompt caching.</td><td>Memory no longer fits comfortably. For us, that was 190 KB per session.</td></tr>
+<tr><td>2. Keyword recall</td><td>BM25 search over markdown on every prompt, plus a small core. No database and no index, so nothing goes stale. This is where we are.</td><td>The cheap fixes below don't bring recall back above 80%.</td></tr>
+<tr><td>2b. Cheap fixes first</td><td>Cap the core. Weight the user's words over pasted text. Add alias tags to notes. Cache parsed notes once p95 latency passes 300 ms (it's 292 ms now).</td><td>Recall is still under 80%, and the misses share no words with the right note.</td></tr>
+<tr><td>3. Hybrid search (RAG)</td><td>Add embeddings next to keyword search and merge the two rankings with reciprocal rank fusion. Store vectors in SQLite, keyed by each note's content hash, so only changed notes get re-embedded.</td><td>The right note is in the top 20 but not the top 5.</td></tr>
+<tr><td>4. Rerank</td><td>A small model reorders the top 20 by how well each note answers the question.</td><td>Notes start to contradict each other, or questions ask what was true at a point in time.</td></tr>
+<tr><td>5. Temporal graph (Graphiti)</td><td>Facts become graph edges with valid-from and valid-to times, so an old fact is marked superseded instead of removed.</td><td>Questions span hundreds of notes ("what are the themes across all our RCAs?"), or memory has to be shared across a team.</td></tr>
+<tr><td>6. GraphRAG or a managed tool</td><td>GraphRAG extracts entities and writes summaries of related groups, so it can answer questions about the whole corpus. Managed tools like mem0, cognee or supermemory handle extraction, storage and recall as a service.</td><td>Running it ourselves costs more than the value. Team-wide memory is the likely reason.</td></tr>
+</tbody></table></div>
+
+<div class="say">
+<p>I don't start with a graph. The same reasoning applied to the ontology: when the relationships are known and few, you write them down and compile them. A graph you extract with an LLM pays off when the relationships are emergent and there are thousands of them.</p>
+<p>Most memory questions are "find the note about X". Keyword search plus embeddings answers those. I'd move to a temporal graph when facts start contradicting each other over time. I'd move to GraphRAG or a managed tool when the questions span the whole corpus, or when memory has to be shared across a team.</p>
+<p>Before picking, I read how each tool decides when to search. Supermemory and cognee search on every prompt, from a hook. Mem0 searches only on the first prompt and then waits for the model to call a tool. Graphiti only has tools, so nothing tells the model when to look. Searching on every prompt from a hook was the one shape that didn't depend on the model remembering to ask.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="router">9. The router repo</h2>
 
 <div class="say">
 <p class="k">What we saw</p>
@@ -524,7 +627,7 @@
 </div>
 
 <!-- ============================================================ -->
-<h2 id="roadmap">8. The roadmap</h2>
+<h2 id="roadmap">10. The roadmap</h2>
 <figure><svg data-fig="road" role="img" aria-label="Timeline: phase 0 to phase 6 with the router after phase 1"></svg>
 <figcaption>Each phase pays off by itself, so we can stop after any of them.</figcaption></figure>
 
@@ -542,7 +645,7 @@
 </tbody></table></div>
 
 <!-- ============================================================ -->
-<h2 id="not">9. What I chose not to do, and why</h2>
+<h2 id="not">11. What I chose not to do, and why</h2>
 <div class="tw"><table>
 <thead><tr><th>Idea</th><th>Why it's out</th></tr></thead>
 <tbody>
@@ -557,7 +660,7 @@
 </tbody></table></div>
 
 <!-- ============================================================ -->
-<h2 id="qa">10. Likely questions</h2>
+<h2 id="qa">12. Likely questions</h2>
 <dl>
 <dt>What is a harness, in one sentence?</dt>
 <dd>Everything around the model that decides whether its work is right: instructions, tools, setup, saved state and checks.</dd>
@@ -591,7 +694,7 @@
 </dl>
 
 <!-- ============================================================ -->
-<h2 id="numbers">11. Numbers to remember</h2>
+<h2 id="numbers">13. Numbers to remember</h2>
 <div class="tw"><table>
 <thead><tr><th>Number</th><th>What it is</th></tr></thead>
 <tbody>
@@ -673,6 +776,28 @@
       { t: "b", x: 505, y: 55, w: 130, h: 76, l: "8 graph tools\nin the MCP\nserver", tone: "good", size: 17 },
       { t: "a", p: [165, 93, 190, 93] }, { t: "a", p: [315, 93, 340, 93] }, { t: "a", p: [480, 93, 505, 93] },
       { t: "t", x: 252, y: 165, l: "unknown kind =\nthe build fails", muted: true, size: 16 }
+    ]},
+    memflow: { h: 250, items: [
+      { t: "b", x: 5, y: 25, w: 135, h: 50, l: "Session start" },
+      { t: "b", x: 175, y: 15, w: 170, h: 70, l: "Core: rules +\nactive work\n(capped)", tone: "warn", size: 18 },
+      { t: "b", x: 5, y: 145, w: 135, h: 50, l: "Each prompt" },
+      { t: "b", x: 175, y: 130, w: 170, h: 80, l: "Hook: keyword\nsearch over\nmarkdown", tone: "accent", size: 18 },
+      { t: "b", x: 375, y: 140, w: 135, h: 60, l: "Top notes,\nwithin a budget", tone: "good", size: 17 },
+      { t: "b", x: 540, y: 85, w: 95, h: 60, l: "Agent", size: 22 },
+      { t: "a", p: [140, 50, 175, 50] }, { t: "a", p: [140, 170, 175, 170] }, { t: "a", p: [345, 170, 375, 170] },
+      { t: "a", p: [345, 50, 540, 105] }, { t: "a", p: [510, 165, 540, 130] },
+      { t: "t", x: 442, y: 232, l: "the recall band shows what was pulled", muted: true, size: 16 }
+    ]},
+    memladder: { h: 345, items: [
+      { t: "b", x: 5, y: 270, w: 105, h: 50, l: "Load it all\n(CAG)", tone: "good", size: 16 },
+      { t: "b", x: 110, y: 225, w: 105, h: 50, l: "Keyword\nrecall", tone: "accent", size: 17 },
+      { t: "b", x: 215, y: 180, w: 105, h: 50, l: "Hybrid:\n+ embeddings", tone: "warn", size: 16 },
+      { t: "b", x: 320, y: 135, w: 105, h: 50, l: "Rerank\ntop 20", tone: "warn", size: 17 },
+      { t: "b", x: 425, y: 90, w: 105, h: 50, l: "Temporal\ngraph", dash: true, size: 17 },
+      { t: "b", x: 530, y: 45, w: 105, h: 50, l: "GraphRAG or\nmanaged tool", dash: true, size: 16 },
+      { t: "t", x: 162, y: 212, l: "we are here", muted: true, size: 16 },
+      { t: "t", x: 20, y: 30, l: "cost and moving parts grow →", anchor: "start", muted: true, size: 17 },
+      { t: "t", x: 320, y: 336, l: "move up only when the eval says this step can't recover", muted: true, size: 17 }
     ]},
     blame: { h: 265, items: [
       { t: "t", x: 20, y: 18, l: "Before", anchor: "start", size: 22 },
